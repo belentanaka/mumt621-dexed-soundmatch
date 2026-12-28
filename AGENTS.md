@@ -35,13 +35,31 @@ spectral distance computed with auraloss; parameter error is diagnostic only.
 - Each test has eight targets generated from that test's free parameters. The
   design is 4 tests x 8 targets x 5 seeds x 2 methods = 320 runs.
 - GA and random search each receive the same evaluation budget per run.
-  The budget is provisional and determined by the final calibrated GA
-  configuration; the current implementation default is 20,100 evaluations.
+  The calibrated GA configuration (`mu=100`, `lam=50`, `n_gen=400`) uses
+  20,100 evaluations. Never tune on the main targets. Keep calibration and
+  main results separate.
 - Fitness and final evaluation use the same loss configuration. Log
   best-so-far fitness at every evaluation.
-- GA settings are provisional until calibrated on separate calibration
-  targets. Never tune on the main targets. Keep calibration and main results
-  separate.
+- GA settings are frozen from the Lean calibration campaign
+  (`results/ga_calibration_lean_20261226/calibration_report.json`); the
+  main-study budget of 20,100 evaluations was confirmed by the follow-up
+  budget check (`results/ga_calibration_budget_check_20261226`). Calibration
+  used reserved pilot suites 300 (tune), 666 (holdout), and 999 (budget
+  check).
+- Main-study metric: report **raw MRSTFT distance only** (lower is better):
+  per-target and per-test raw means/medians/SDs, raw GA - RS differences,
+  target-cluster bootstrap 95% CIs on raw values, and raw best-so-far MRSTFT
+  curves. Calibration used `best / silence_loss` normalization and
+  cross-test pooled rankings to select GA hyperparameters; that normalization
+  is not used in the main-study report (no AUC or pass-threshold grid either).
+  Raw traces are preserved in `runs/*_trace.npz` if extra summaries are ever
+  wanted. Parameter error is diagnostic only.
+- Main-study settings settled: frozen target config
+  `configs/target_gen_main_v1.json` (`config_version="main-v1"`, numeric
+  priors/gates/pool size identical to `pilot-v1`), main target seed
+  `20270101`, target suite `results/targets_main_seed20270101`, run master seed
+  `20270201` (`rep_idx=0..4`), and device `mps` with 8 workers for both GA and
+  random search.
 
 ## Genome representation
 
@@ -70,9 +88,9 @@ configuration, but the GA genome and rendering path are normalized floats and
 
 ## Current implementation
 
-The repository is in early development. `lib/random_search.py` and the
-experiment runners are not implemented yet and must not be treated as
-authoritative.
+The repository is in early development. The main experiment runner, analysis,
+main target suite, and main campaign are complete. GA calibration is complete
+for the Lean campaign and `GAConfig` defaults are frozen from its report.
 
 - `lib/synth.py`: working `Synth` wrapper around `DexedSynth`. Centralizes
   render constants and exposes `load_patch`, `load_preset`, and `render`.
@@ -93,11 +111,26 @@ authoritative.
   probability `1/N`. Initialization is independent uniform sampling in
   normalized genome space. Every candidate is evaluated and counts toward the
   budget; duplicate filtering and caching are not applied. `GAConfig`
-  defaults (`mu=100`, `lam=100`, `n_gen=200`, 20,100 evaluations) and
-  variation parameters are provisional calibration values.
+  defaults are frozen from the Lean calibration campaign: `mu=100`,
+  `lam=50`, `n_gen=400`, `tournament_size=4`, `operator_block_size=12`,
+  `block_inheritance_probability=0.0`, `sbx_eta=2.0`, `mutation_eta=5.0`
+  (20,100 evaluations).
 - `tests/test_ga_search.py`: unittest suite for the GA using synthetic
   objectives. Run with `PYTHONPATH=. .venv/bin/python -m unittest
   tests.test_ga_search -v`.
+- `lib/random_search.py`: working `RandomSearch`, `RandomSearchConfig`, and
+  `RandomSearchResult` over normalized float genomes with an injected
+  `evaluate(genome) -> float` objective; it does not render audio or decode
+  presets. Draws candidates i.i.d. via `rng.random(n_genes)` (Uniform(0, 1)
+  per gene, matching GA initialization and the calibration uniform RS loop),
+  evaluates every draw with no caching or duplicate filtering, and returns
+  `best_genome`, `best_fitness`, and `n_evaluations` after exactly
+  `n_evaluations` objective calls (default 20,100, equal to
+  `GAConfig().n_evaluations`).
+- `tests/test_random_search.py`: unittest suite for `RandomSearch` using
+  synthetic objectives plus a small CPU `TargetEvaluator` integration test.
+  Run with `PYTHONPATH=. .venv/bin/python -m unittest
+  tests.test_random_search -v`.
 - `lib/base_preset.py`: working canonical fixed base preset shared by target
   generation and (future) experiment evaluation. `make_base_preset()` fixes
   algorithm 0, feedback 0, transpose 24, key sync on, zero LFO depths, neutral
@@ -125,18 +158,111 @@ authoritative.
   suites for gates, sampling, selection, reproducible generation across
   workers, and artifact writing. Run with `PYTHONPATH=. .venv/bin/python -m
   unittest tests.test_target_quality tests.test_target_gen -v`.
-- `lib/random_search.py`: empty.
-- `exp/`: target generation implemented; GA/random-search experiment runners
-  and results are not implemented yet. Pilot target runs use separate seeds
-  and output directories (e.g. under ignored `results/`); main targets have
-  not been generated yet.
+- `lib/evaluator.py`: working `MRSTFTLossSpec`, `build_mrstft_loss`,
+  `TargetEvaluator`, and `BestSoFarLogger`. Explicit default MRSTFT spec
+  (`sample_rate=44100`, `fft_sizes=(1024, 2048, 512)`,
+  `hop_sizes=(120, 240, 50)`, `win_lengths=(600, 1200, 240)`, `w_sc=1.0`,
+  `w_log_mag=1.0`, `w_lin_mag=0.0`) verified bit-identical to auraloss
+  defaults. `TargetEvaluator` caches one `Synth`, one loss module, target
+  tensor, and silence-to-target normalization per target; candidate is always
+  passed first and target second; no candidate loss caching. `BestSoFarLogger`
+  wraps a scalar objective and records float64 raw and running-min fitness at
+  every evaluation without modifying `GASearch`.
+- `lib/ga_calibration.py`: working Lean calibration helpers: non-`n_gen`
+  search-parameter identity and hashing, deterministic discretized LHS
+  sampling over the Lean grids (`mu`, `lam`, `tournament_size`,
+  `block_inheritance_probability`, `sbx_eta`, `mutation_eta`; fixed
+  `operator_block_size=12`), stage budget/rng/cell builders using
+  `SeedSequence([master_seed, test_idx, target_idx, rep_idx])` common random
+  numbers, atomic job/run artifact I/O, spawn-based `ProcessPoolExecutor`
+  stage runner with verified `--resume`, uniform random-search baseline jobs,
+  paired-cell aggregation, pure-NumPy stratified target-cluster bootstrap,
+  curve extraction, Stage 3 winner rule, and final integer config/budget
+  recommendation.
+- `exp/calibrate_ga.py`: working CLI for the Lean GA calibration campaign
+  with commands `smoke`, `rs-baseline`, `stage1`, `stage2`, `stage3`, and
+  `budget-check`. Default suites are reserved pilot suites
+  `results/targets_pilot_seed300` (tuning) and
+  `results/targets_pilot_seed666` (untouched holdout); `budget-check` reads a
+  source calibration report and extends winner + default anchor + uniform RS
+  to larger budgets with exact checkpoint scoring (run on reserved suite 999,
+  max budget 40,000). Default device is `mps` with 8 workers. A root
+  `manifest.json` records master seed, device, explicit loss spec, plan
+  constants, target suite hashes, reserved
+  non-main target seeds `[300, 666, 700, 999]`, library versions, git commit,
+  and calibration code fingerprints; later commands reject mismatches. Output
+  directories and completed run files are not overwritten unless `--resume`
+  is passed.
+- `tests/test_evaluator.py` and `tests/test_ga_calibration.py`: unittest
+  suites for loss spec parity, evaluator rendering/state isolation, logger
+  traces and `GASearch` integration, budget math, LHS determinism/balance,
+  trace prefix invariance w.r.t. `n_gen`, `workers=1` vs `workers=2`
+  identical traces, resume behavior, random baseline determinism, bootstrap
+  and winner-rule statistics, and CLI plumbing.
+- `lib/ga_calibration.py` retains its own inline uniform random-search loop
+  (bit-identical to `RandomSearch` draws) so calibration code fingerprints
+  and completed calibration manifests remain unchanged.
+- `configs/target_gen_main_v1.json`: frozen main target-generation config
+  (`config_version="main-v1"`, numeric values identical to `pilot-v1`).
+- `lib/experiment.py`: main-study runner core. Builds the exact 320-job grid
+  (4 tests x 8 targets x 5 seeds x 2 methods) with shared CRN seed entropy
+  `[run_master_seed, test_idx, target_idx, rep_idx]`; runs `GASearch` and
+  `RandomSearch` through worker-pool `TargetEvaluator`s with cached target
+  state only (no candidate caching); verifies trace/best consistency and
+  fixed-field/inactive-silence structure; saves raw per-evaluation traces,
+  best genome/preset/audio `.npz` plus listening `.wav`; uses strict
+  job-spec/trace digest verified `--resume` (refuses to silently overwrite
+  corrupt completed runs); locks campaign manifest identity (seed, device,
+  loss/render specs, base preset, GA/RS configs, target suite manifest and all
+  32 audio hashes, execution code fingerprints); and implements `smoke`
+  preflight checks (loss parity, all-target silence/self-loss/bit-identical
+  re-render, CPU/device parity, tiny GA+RS runs with first-`mu` CRN trace
+  equality) and target-suite isolation checks.
+- `lib/experiment_analysis.py`: raw-MRSTFT main-study analysis. Verifies all
+  320 runs and GA/RS first-`mu` CRN traces, computes per-target and per-test raw
+  MRSTFT stats, paired GA - RS raw differences, target-cluster bootstrap 95%
+  CIs (resampling targets within each test after averaging seeds per target,
+  shared indices for GA/RS within a test, independent across tests), raw
+  per-operator slopes, and full/checkpoint best-so-far MRSTFT curves. Writes
+  `main_report.json`, `runs.csv`, `per_target.csv`, `per_test.csv`,
+  `curves_checkpoints.csv`, and `curves.npz`.
+- `exp/run_experiment.py`: main-study CLI with commands `smoke`, `run`, and
+  `analyze`. `run` has no flags to override budget, GA config, target subset,
+  or replicate count; it executes all 320 jobs (or verified-missing jobs with
+  `--resume`), then runs analysis. Defaults: target suite
+  `results/targets_main_seed20270101`, run master seed `20270201`, device
+  `mps`, 8 workers, bootstrap seed `run_master_seed + 9001`.
+- `tests/test_experiment.py` and `tests/test_experiment_analysis.py`:
+  unittest suites for job-grid/CRN construction, job-spec and suite isolation,
+  worker execution/artifacts, verified resume and corruption handling,
+  `workers=1` vs `workers=2` identical traces, smoke preflight, manifest
+  locking, bootstrap/statistics/curve/report correctness, fabricated-campaign
+  `analyze` integration, and CLI plumbing. Shared tiny-suite fixtures live in
+  `tests/experiment_fixtures.py`.
+- `exp/`: target generation, GA calibration, and main experiment CLIs
+  implemented. Pilot/calibration target runs use separate seeds/output
+  directories (under ignored `results/`).
+- Main targets: `results/targets_main_seed20270101` (`main-v1`, seed
+  `20270101`, 32 targets; verified disjoint from reserved pilot suites).
+- Main campaign: `results/main_experiment_20270201` completed 320 runs
+  (6,432,000 evaluations) in 10,679 s (~2.97 h) on MPS with 8 workers.
+  `main_report.json` (raw MRSTFT only), `runs.csv`, `per_target.csv`,
+  `per_test.csv`, `curves_checkpoints.csv`, `curves.npz`, and `run.log` are
+  written. CRN pair check passed on all 160 cells with first-100-eval max abs
+  diff `0.0`. GA achieved lower raw MRSTFT than random search on all 40/40 runs
+  and 8/8 targets in every test; per-test GA-minus-RS mean differences (95%
+  target-cluster bootstrap CI) were test 1 `-1.2406 [-1.3937, -1.0603]`,
+  test 2 `-1.4051 [-1.7297, -1.1589]`, test 3 `-1.1806 [-1.5164, -0.8987]`,
+  test 4 `-1.0761 [-1.2352, -0.9129]`.
 - There is no dependency manifest or installed package yet. `.venv/` is
   ignored. DEAP remains installed but is no longer used by the project.
 
 Current render constants in `lib/synth.py` are `SAMPLE_RATE=44100`,
 `MIDI_NOTE=60`, `VELOCITY=100`, `NOTE_DURATION=1.5`, and
-`RENDER_DURATION=2.0`. The 1.5-second held note versus the proposal's 2-second
-note has not been reconciled.
+`RENDER_DURATION=2.0` (1.5 s held note + 0.5 s release tail, 2.0 s total
+rendered audio). Keeping these constants is settled for the main study because
+the frozen GA defaults were calibrated under them; changing them would require
+regenerating calibration targets and re-verifying the GA configuration.
 
 ## Environment and commands
 
@@ -155,11 +281,53 @@ note has not been reconciled.
 - Run the target test suites:
   `PYTHONPATH=. .venv/bin/python -m unittest tests.test_target_quality
   tests.test_target_gen -v`.
+- Run the evaluator and calibration test suites:
+  `PYTHONPATH=. .venv/bin/python -m unittest tests.test_evaluator
+  tests.test_ga_calibration -v`.
+- Run the search test suites:
+  `PYTHONPATH=. .venv/bin/python -m unittest tests.test_ga_search
+  tests.test_random_search -v`.
+- Run the main experiment test suites:
+  `PYTHONPATH=. .venv/bin/python -m unittest tests.test_experiment
+  tests.test_experiment_analysis -v`.
+- Generate the frozen main target suite once (fresh directory; committed seed
+  `20270101`, config version `main-v1`):
+  `.venv/bin/python exp/generate_targets.py --seed 20270101 --config
+  configs/target_gen_main_v1.json --out-dir results/targets_main_seed20270101
+  --workers 8`.
+- Run the main experiment (use a fresh output directory; include `--resume`
+  only to continue an interrupted run in the same directory):
+  1. `.venv/bin/python exp/run_experiment.py smoke --out-dir <DIR>` (preflight
+     checks + tiny GA/RS smoke runs under `<DIR>/smoke`)
+  2. `.venv/bin/python exp/run_experiment.py run --out-dir <DIR>` (320 runs,
+     ~3 hours on MPS with 8 workers; writes raw runs under `<DIR>/runs`,
+     `jobs.json`, `main_report.json`, and CSVs/curves)
+  3. `.venv/bin/python exp/run_experiment.py analyze --out-dir <DIR>` (recompute
+     report/CSVs/curves from completed runs without re-rendering audio)
+  Defaults: target suite `results/targets_main_seed20270101`, run master seed
+  `20270201`, device `mps`, 8 workers. Isolation is checked against reserved
+  pilot suites 300, 666, 700, 999 (override with `--reference-suite`).
+- Run the Lean GA calibration campaign (use a fresh output directory; include
+  `--resume` only to continue an interrupted stage in the same directory):
+  1. `.venv/bin/python exp/calibrate_ga.py smoke --out-dir <DIR>`
+  2. `.venv/bin/python exp/calibrate_ga.py rs-baseline --out-dir <DIR>`
+  3. `.venv/bin/python exp/calibrate_ga.py stage1 --out-dir <DIR>`
+  4. `.venv/bin/python exp/calibrate_ga.py stage2 --out-dir <DIR>`
+  5. `.venv/bin/python exp/calibrate_ga.py stage3 --out-dir <DIR>`
+  Defaults: tune suite `results/targets_pilot_seed300`, holdout suite
+  `results/targets_pilot_seed666`, device `mps`, 8 workers, master seed
+  `20261226`. Stage 3 writes `<DIR>/calibration_report.json`; `GAConfig`
+  defaults should only be changed after reviewing that report.
 - auraloss 0.4.0 provides `MultiResolutionSTFTLoss`, not
-  `MultiScaleSTFTLoss`. The smoke script uses MRSTFT; the final experiment's
-  loss class and settings are not yet fixed. Its spectral-convergence term
-  divides by the second argument (`target`), and silent-audio behavior is
-  strongly asymmetric, so always pass candidate first and target second.
+  `MultiScaleSTFTLoss`. The final spectral loss is settled to the default
+  `MultiResolutionSTFTLoss(sample_rate=44100)` settings recorded in
+  `MRSTFTLossSpec` (see `lib/evaluator.py`), verified bit-identical to
+  auraloss defaults and `lib/loss.py`. Use these same settings for
+  calibration, main GA, random search, and final evaluation; main GA and
+  random search must also share the same device as each other (record the
+  device in run manifests). Its spectral-convergence term divides by the
+  second argument (`target`), and silent-audio behavior is strongly
+  asymmetric, so always pass candidate first and target second.
 
 ## Working rules
 
@@ -167,33 +335,55 @@ note has not been reconciled.
 - Do not change loss or render settings between methods, targets, or operator
   counts without recording it.
 - Count evaluations consistently, including initial population and children.
-  GA and random search must use the same budget and candidate distribution.
+  GA and random search must use the same budget and candidate distribution:
+  RS draws i.i.d. `rng.random(n_genes)` in `[0, 1)` per gene (not native
+  integer sampling or Latin hypercube) and evaluates every draw without
+  caching or duplicate filtering; main-study RS budget is
+  `GAConfig().n_evaluations` (20,100 for the frozen GA defaults).
 - Seed every run, record the seed, and keep RNG-controlled initialization
-  reproducible.
+  reproducible. For main-study pairing, GA and random search on the same cell
+  share `SeedSequence([master_seed, test_idx, target_idx, rep_idx])` entropy
+  (no method tag, matching calibration) as common random numbers, so RS's
+  first `mu` draws equal the GA's initial population. Record seed entropy in
+  run summaries/manifests.
 - Preserve raw run logs; do not overwrite main results with pilot runs.
+  Completed main runs are only reused via `--resume` after job-spec and
+  artifact digest verification; never silently overwrite a corrupt completed
+  run.
+- Main-study reporting uses raw MRSTFT distance only; do not reintroduce
+  silence normalization, AUC, or pass-threshold metrics into the primary main
+  report without explicit agreement. Main `run` must not expose budget, GA
+  config, target-subset, or replicate-count overrides.
 - Do not infer finalized design from unfinished modules or draft constants.
 - Target generation: main targets must be generated from a frozen
   `TargetGenConfig` version and committed seed into a fresh output directory.
   Calibrate priors/gates/pool size only on pilot seeds and listening checks.
   Never select or replace main targets based on GA or random-search outcomes.
-  Keep GA-calibration targets disjoint from main targets.
+  Keep GA-calibration targets disjoint from main targets. Reserved non-main
+  seeds `300, 666, 700, 999` (with `300` = GA tune, `666` = GA holdout,
+  `999` = GA budget check, `700` = pilot) must never be used as the main
+  target seed.
 - Update this file when implementation status or settled decisions change.
 
-## Open decisions
+## Settled main-study decisions
 
-- Final calibrated GA values for population size, children per generation,
-  generations (and therefore evaluation budget), block-inheritance
-  probability, SBX eta, and mutation eta.
-- Final render durations (in particular reconciling the current 1.5 s held
-  note in `lib/synth.py` with the proposal's 2 s note) and any change to fixed
-  pitch/velocity. Target manifests store render constants so mismatches can be
-  detected.
-- Calibration and freezing of target-generation priors, gate thresholds,
-  strata thresholds, candidate pool size, and the main target seed; current
-  values are pilot starting points (`pilot-v1`).
-- Final spectral-loss class and parameters.
-- Final success criterion for a match (target quality/utilization validation
-  rules are settled in `lib/target_quality.py`).
-- Whether exact duplicate native presets are cached or re-evaluated, and how
-  that affects the evaluation budget. The current GA evaluates every
-  candidate and allows duplicate survivors.
+- Render constants: `NOTE_DURATION=1.5`, `RENDER_DURATION=2.0` (2.0 s total
+  audio), fixed pitch/velocity unchanged from `lib/synth.py`.
+- Target suite: `configs/target_gen_main_v1.json` (`main-v1`, numeric priors,
+  gates, strata, and `pool_size=1000`/`n_per_test=8` identical to `pilot-v1`),
+  committed main target seed `20270101`, generated once into a fresh
+  `results/targets_main_seed20270101`, checked disjoint from reserved suites
+  300/666/700/999.
+- Run seeds and pairing: `run_master_seed=20270201`, `rep_idx=0..4`,
+  `SeedSequence([run_master_seed, test_idx, target_idx, rep_idx])` shared by GA
+  and random search (CRN, no method tag).
+- Device: `mps` with 8 workers for both methods, `torch.set_num_threads(1)` per
+  worker, locked in campaign manifest.
+- Budget and duplicates: 20,100 evaluations per run for both methods; every
+  candidate evaluated and logged once with no fitness caching or duplicate
+  filtering; exact duplicate native presets are re-evaluated.
+- Metric/success criterion: raw MRSTFT distance at the fixed budget
+  (`best_so_far[-1]`), raw GA - RS differences with target-cluster bootstrap
+  95% CIs, and raw best-so-far curves; parameter error and audio/utilization
+  diagnostics are not primary outcomes and never drive target selection or
+  tuning.
