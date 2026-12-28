@@ -4,8 +4,9 @@ The search operates only on flat float genomes and scalar fitness values.
 Decoding, rendering, loss calculation, and evaluation logging belong in an
 injected objective callable shared with the random-search baseline.
 
-Provisional defaults follow the current design proposal and are intended to be
-finalized on separate calibration targets.
+Defaults are frozen from the Lean calibration campaign
+(``results/ga_calibration_lean_20261226/calibration_report.json``) and the
+follow-up budget check (``results/ga_calibration_budget_check_20261226``).
 """
 
 from __future__ import annotations
@@ -29,19 +30,20 @@ class GAConfig:
     """Search configuration.
 
     ``mu + n_gen * lam`` is the exact number of objective calls per run.
-    The numerical values below are provisional calibration starting points.
+    Numerical defaults are the frozen Lean calibration results (20,100
+    evaluations).
     """
 
     mu: int = 100
-    lam: int = 100
-    n_gen: int = 200
+    lam: int = 50
+    n_gen: int = 400
 
-    tournament_size: int = 2
+    tournament_size: int = 4
     operator_block_size: int = 12
 
-    block_inheritance_probability: float = 0.5
+    block_inheritance_probability: float = 0.0
     sbx_eta: float = 2.0
-    mutation_eta: float = 20.0
+    mutation_eta: float = 5.0
 
     @property
     def n_evaluations(self) -> int:

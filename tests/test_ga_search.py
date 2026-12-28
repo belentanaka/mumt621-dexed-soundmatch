@@ -30,8 +30,16 @@ class GASearchTests(unittest.TestCase):
             rng=np.random.default_rng(seed),
         )
 
-    def test_default_config_has_provisional_budget(self):
+    def test_default_config_has_calibrated_values(self):
         config = GAConfig()
+        self.assertEqual(config.mu, 100)
+        self.assertEqual(config.lam, 50)
+        self.assertEqual(config.n_gen, 400)
+        self.assertEqual(config.tournament_size, 4)
+        self.assertEqual(config.operator_block_size, 12)
+        self.assertEqual(config.block_inheritance_probability, 0.0)
+        self.assertEqual(config.sbx_eta, 2.0)
+        self.assertEqual(config.mutation_eta, 5.0)
         self.assertEqual(config.n_evaluations, 20_100)
         for n_genes in (12, 24, 36, 48):
             config.validate(n_genes)
