@@ -378,7 +378,7 @@ regenerating calibration targets and re-verifying the GA configuration.
   `MultiScaleSTFTLoss`. The final spectral loss is settled to the default
   `MultiResolutionSTFTLoss(sample_rate=44100)` settings recorded in
   `MRSTFTLossSpec` (see `lib/evaluator.py`), verified bit-identical to
-  auraloss defaults and `lib/loss.py`. Use these same settings for
+  auraloss defaults. Use these same settings for
   calibration, main GA, random search, and final evaluation; main GA and
   random search must also share the same device as each other (record the
   device in run manifests). Its spectral-convergence term divides by the

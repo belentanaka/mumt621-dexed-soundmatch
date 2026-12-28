@@ -241,7 +241,6 @@ def _code_fingerprints() -> dict[str, str]:
         "lib/param_space.py",
         "lib/base_preset.py",
         "lib/synth.py",
-        "lib/loss.py",
         "exp/calibrate_ga.py",
     )
     fingerprints: dict[str, str] = {}

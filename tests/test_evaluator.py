@@ -18,9 +18,15 @@ from lib.evaluator import (
     validate_trace_arrays,
 )
 from lib.ga_search import GAConfig, GASearch
-from lib.loss import mrstft_loss
 from lib.param_space import ParamSpace
 from lib.synth import Synth
+
+
+def auraloss_default_mrstft_loss(audio1, audio2, sample_rate=44100):
+    tensor1 = torch.from_numpy(audio1).view(1, 1, len(audio1))
+    tensor2 = torch.from_numpy(audio2).view(1, 1, len(audio2))
+    mrstft = auraloss.freq.MultiResolutionSTFTLoss(sample_rate=sample_rate)
+    return mrstft(tensor1, tensor2)
 
 
 def make_target_genome() -> np.ndarray:
@@ -134,7 +140,7 @@ class TargetEvaluatorTests(unittest.TestCase):
     def test_silence_loss_and_self_loss_match_reference_loss(self):
         evaluator = self.make_evaluator()
         expected_silence = float(
-            mrstft_loss(
+            auraloss_default_mrstft_loss(
                 np.zeros_like(self.target_audio),
                 self.target_audio,
                 sample_rate=44100,
@@ -147,12 +153,14 @@ class TargetEvaluatorTests(unittest.TestCase):
         self_loss = evaluator(self.target_genome)
         self.assertAlmostEqual(self_loss, 0.0, places=7)
 
-    def test_evaluate_matches_lib_loss_pipeline(self):
+    def test_evaluate_matches_auraloss_default_pipeline(self):
         evaluator = self.make_evaluator()
         genome = np.linspace(0.1, 0.9, 12)
         candidate_audio = render_genome(genome, self.active_ops)
         reference = float(
-            mrstft_loss(candidate_audio, self.target_audio).item()
+            auraloss_default_mrstft_loss(
+                candidate_audio, self.target_audio
+            ).item()
         )
         value = evaluator(genome)
         self.assertAlmostEqual(value, reference, places=6)

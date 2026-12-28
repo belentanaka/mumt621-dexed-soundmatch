@@ -31,9 +31,9 @@ from lib.synth import Synth
 class MRSTFTLossSpec:
     """Explicit MultiResolutionSTFTLoss configuration.
 
-    Defaults match ``auraloss`` 0.4.0's ``MultiResolutionSTFTLoss`` defaults
-    and ``lib.loss.mrstft_loss``. Keeping the resolved settings explicit lets
-    manifests record exactly which loss produced each run.
+    Defaults match ``auraloss`` 0.4.0's ``MultiResolutionSTFTLoss`` defaults.
+    Keeping the resolved settings explicit lets manifests record exactly
+    which loss produced each run.
     """
 
     sample_rate: int = 44100
