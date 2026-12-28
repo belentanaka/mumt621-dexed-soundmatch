@@ -1,16 +1,25 @@
-"""Pure NumPy audio quality and causal-utilization gates for target presets.
+"""Pure NumPy feature extraction and minimal core-only target gates.
 
-These checks are deliberately independent of the final auraloss spectral loss
-configuration: they measure loudness, temporal envelope cleanliness,
-brightness/noisiness, and each active operator's causal contribution to the
-rendered target.
+The active v1min gate stack checks:
+
+* structural operator output-level legality,
+* peak amplitude bounds,
+* held-note RMS absolute non-silence floor (no upper bound),
+* DC-offset ceiling,
+* relative active-carrier balance (solo RMS vs the loudest carrier stack),
+* isolated-stack modulator spectral effect (TVD >= threshold).
+
+No activity-fraction, centroid/HF/flatness, release-tail, end-point, RMS-upper,
+full-mix modulator, or solo/full carrier gates are applied. Acoustic features
+for activity/tail/spectral summaries are still extracted as diagnostics.
 """
 
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
 from dataclasses import asdict, dataclass
-from typing import Protocol
+import math
+from typing import Any, Protocol
 
 import numpy as np
 from dexed import Preset
@@ -24,6 +33,8 @@ ALL_OPERATORS = (0, 1, 2, 3, 4, 5)
 
 POWER_FLOOR = 1e-20
 VALID_FRAME_FLOOR = 1e-6
+STFT_FFT_SIZE = 2048
+STFT_HOP_SIZE = 1024
 
 
 @dataclass(frozen=True)
@@ -76,41 +87,70 @@ class RenderSpec:
 
 @dataclass(frozen=True)
 class QualityConfig:
-    """Pilot starting thresholds; freeze after pilot listening/calibration."""
+    """Core-only target gate thresholds."""
 
-    # Non-silence, loudness, and clean envelope behavior.
     peak_min: float = 0.12
     peak_max: float = 0.95
-    note_rms_min: float = 0.03
-    note_rms_max: float = 0.30
+    note_rms_min: float = 0.02
     dc_offset_max: float = 0.005
-    active_frame_fraction_min: float = 0.50
-    active_frame_window_seconds: float = 0.05
-    active_frame_threshold_db: float = -20.0
-    tail_fraction_of_release: float = 0.20
-    tail_rms_ratio_max: float = 0.15
-    end_abs_peak_ratio_max: float = 0.05
+    carrier_relative_balance_min: float = 0.30
+    modulator_isolated_tvd_min: float = 0.08
 
-    # Harshness / noise gates on the held portion.
-    spectral_centroid_max_hz: float = 3500.0
-    hf_split_hz: float = 6000.0
-    hf_power_share_max: float = 0.15
-    spectral_flatness_max: float = 0.05
+    def __post_init__(self) -> None:
+        for name in (
+            "peak_min",
+            "peak_max",
+            "note_rms_min",
+            "dc_offset_max",
+            "carrier_relative_balance_min",
+            "modulator_isolated_tvd_min",
+        ):
+            value = getattr(self, name)
+            if (
+                isinstance(value, (bool, np.bool_))
+                or not isinstance(value, (int, float, np.floating))
+                or not math.isfinite(float(value))
+                or float(value) < 0.0
+            ):
+                raise ValueError(f"{name} must be finite and non-negative")
+        if not (0.0 < float(self.peak_min) <= float(self.peak_max) <= 1.0):
+            raise ValueError("peak bounds must satisfy 0 < peak_min <= peak_max <= 1")
+        if not (0.0 < float(self.carrier_relative_balance_min) <= 1.0):
+            raise ValueError("carrier_relative_balance_min must be in (0, 1]")
+        if not (0.0 < float(self.modulator_isolated_tvd_min) <= 1.0):
+            raise ValueError("modulator_isolated_tvd_min must be in (0, 1]")
+        if float(self.dc_offset_max) <= 0.0:
+            raise ValueError("dc_offset_max must be positive")
+        if float(self.note_rms_min) <= 0.0:
+            raise ValueError("note_rms_min must be positive")
 
-    # Causal operator utilization gates.
-    carrier_solo_rms_ratio_min: float = 0.12
-    modulator_spectral_tvd_min: float = 0.08
+    def to_dict(self) -> dict[str, float]:
+        return {
+            "peak_min": float(self.peak_min),
+            "peak_max": float(self.peak_max),
+            "note_rms_min": float(self.note_rms_min),
+            "dc_offset_max": float(self.dc_offset_max),
+            "carrier_relative_balance_min": float(
+                self.carrier_relative_balance_min
+            ),
+            "modulator_isolated_tvd_min": float(self.modulator_isolated_tvd_min),
+        }
 
-    # STFT settings for quality features only, not the search loss.
-    stft_fft_size: int = 2048
-    stft_hop_size: int = 1024
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any]) -> "QualityConfig":
+        if not isinstance(data, Mapping):
+            raise ValueError("quality config must be a mapping")
+        expected = set(cls.__dataclass_fields__)
+        unknown = set(data) - expected
+        if unknown:
+            raise ValueError(f"unknown quality keys: {sorted(unknown)}")
+        return cls(**dict(data))
 
 
 def validate_active_set(active_ops: Iterable[int]) -> tuple[int, ...]:
     """Validate and canonically sort a test's active zero-based operators.
 
-    Non-unlocked candidate operators are silent in this design, so an active
-    modulator is only audible when its carrier is also active:
+    An active modulator is audible only when its carrier is also active:
     index 1 requires index 0, and index 3 requires index 2.
     """
     ops = tuple(active_ops)
@@ -159,7 +199,7 @@ def preset_structure_failures(
     preset: Preset,
     active_ops: Iterable[int],
 ) -> tuple[str, ...]:
-    """Check output levels of active and silenced operators in a decoded Preset."""
+    """Check output levels of active and silenced operators in a preset."""
     active = validate_active_set(active_ops)
     patch = preset.to_patch()
     failures: list[str] = []
@@ -193,10 +233,11 @@ class AudioFeatures:
 class OperatorContribution:
     op_index: int
     role: str
-    carrier_solo_rms_ratio: float | None = None
-    modulator_spectral_tvd: float | None = None
+    carrier_solo_rms: float | None = None
+    carrier_relative_balance: float | None = None
+    modulator_isolated_tvd: float | None = None
 
-    def to_dict(self) -> dict[str, object]:
+    def to_dict(self) -> dict[str, Any]:
         return asdict(self)
 
 
@@ -210,7 +251,7 @@ class CandidateAssessment:
     def passed(self) -> bool:
         return self.features is not None and not self.failures
 
-    def to_dict(self) -> dict[str, object]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "passed": self.passed,
             "failures": list(self.failures),
@@ -242,7 +283,7 @@ class SynthRenderer:
 def magnitude_frames(
     audio: np.ndarray,
     spec: RenderSpec,
-    config: QualityConfig,
+    config: Any | None = None,
 ) -> np.ndarray:
     """Return STFT magnitude frames over the held note region."""
     x = np.asarray(audio)
@@ -253,8 +294,8 @@ def magnitude_frames(
             f"expected {spec.sample_count} samples, got {len(x)}"
         )
 
-    fft_size = config.stft_fft_size
-    hop_size = config.stft_hop_size
+    fft_size = int(getattr(config, "stft_fft_size", STFT_FFT_SIZE))
+    hop_size = int(getattr(config, "stft_hop_size", STFT_HOP_SIZE))
     if fft_size <= 0 or hop_size <= 0:
         raise ValueError("STFT sizes must be positive")
     note_samples = spec.note_samples
@@ -273,17 +314,16 @@ def magnitude_frames(
 def extract_audio_features(
     audio: np.ndarray,
     spec: RenderSpec,
-    config: QualityConfig | None = None,
+    config: Any | None = None,
 ) -> AudioFeatures:
-    """Compute time-domain and spectral quality features for one render."""
-    if config is None:
-        config = QualityConfig()
-
+    """Compute time-domain and spectral diagnostic features for one render."""
     x = np.asarray(audio, dtype=np.float64)
     if x.ndim != 1:
         raise ValueError(f"audio must be one-dimensional, got shape {x.shape}")
     if len(x) != spec.sample_count:
-        raise ValueError(f"expected {spec.sample_count} samples, got {len(x)}")
+        raise ValueError(
+            f"expected {spec.sample_count} samples, got {len(x)}"
+        )
     if not np.all(np.isfinite(x)):
         raise ValueError("audio contains non-finite samples")
 
@@ -292,9 +332,7 @@ def extract_audio_features(
     note_rms = float(np.sqrt(np.mean(note**2)))
     dc_offset = float(abs(np.mean(x)))
 
-    frame_length = int(
-        round(config.active_frame_window_seconds * spec.sample_rate)
-    )
+    frame_length = int(round(0.05 * spec.sample_rate))
     if frame_length <= 0:
         raise ValueError("active frame window must cover at least one sample")
     frame_count = len(note) // frame_length
@@ -305,12 +343,12 @@ def extract_audio_features(
     )
     max_frame_rms = float(np.max(frame_rms))
     if max_frame_rms > 0.0:
-        threshold = 10.0 ** (config.active_frame_threshold_db / 20.0) * max_frame_rms
+        threshold = 0.1 * max_frame_rms  # -20 dB
         active_frame_fraction = float(np.mean(frame_rms >= threshold))
     else:
         active_frame_fraction = 0.0
 
-    tail_length = max(1, int(round(config.tail_fraction_of_release * spec.release_samples)))
+    tail_length = max(1, int(round(0.20 * spec.release_samples)))
     tail = x[-tail_length:]
     tail_rms = float(np.sqrt(np.mean(tail**2)))
     tail_rms_ratio = tail_rms / (note_rms + POWER_FLOOR)
@@ -318,7 +356,7 @@ def extract_audio_features(
 
     mags = magnitude_frames(x, spec, config)
     power = mags**2
-    freqs = np.fft.rfftfreq(config.stft_fft_size, 1.0 / spec.sample_rate)
+    freqs = np.fft.rfftfreq(STFT_FFT_SIZE, 1.0 / spec.sample_rate)
     frame_power = np.sum(power, axis=1)
     total_power = float(np.sum(power))
 
@@ -329,7 +367,7 @@ def extract_audio_features(
 
     if total_power > 0.0:
         hf_power_share = float(
-            np.sum(power[:, freqs >= config.hf_split_hz]) / total_power
+            np.sum(power[:, freqs >= 6000.0]) / total_power
         )
     else:
         hf_power_share = 0.0
@@ -351,50 +389,13 @@ def extract_audio_features(
     )
 
 
-def audio_gate_failures(
-    features: AudioFeatures,
-    config: QualityConfig | None = None,
-) -> tuple[str, ...]:
-    """Return failure codes for the non-silence/harshness/envelope gates."""
-    if config is None:
-        config = QualityConfig()
-
-    failures: list[str] = []
-    if not (config.peak_min <= features.peak <= config.peak_max):
-        failures.append("peak")
-    if not (config.note_rms_min <= features.note_rms <= config.note_rms_max):
-        failures.append("note_rms")
-    if features.dc_offset > config.dc_offset_max:
-        failures.append("dc_offset")
-    if features.active_frame_fraction < config.active_frame_fraction_min:
-        failures.append("active_frame_fraction")
-    if features.tail_rms_ratio > config.tail_rms_ratio_max:
-        failures.append("tail_rms_ratio")
-    if features.end_abs_peak_ratio > config.end_abs_peak_ratio_max:
-        failures.append("end_abs_peak_ratio")
-    if features.spectral_centroid_hz > config.spectral_centroid_max_hz:
-        failures.append("spectral_centroid")
-    if features.hf_power_share > config.hf_power_share_max:
-        failures.append("hf_power_share")
-    if features.spectral_flatness > config.spectral_flatness_max:
-        failures.append("spectral_flatness")
-    return tuple(failures)
-
-
 def spectral_tvd(
     audio: np.ndarray,
     reference_audio: np.ndarray,
     spec: RenderSpec,
-    config: QualityConfig | None = None,
+    config: Any | None = None,
 ) -> float:
-    """Mean per-frame total-variation distance between normalized spectra.
-
-    Magnitude spectra ignore phase, so a pure phase rotation of a carrier does
-    not count as a modulator contribution; only a real spectral change does.
-    """
-    if config is None:
-        config = QualityConfig()
-
+    """Mean per-frame total-variation distance between normalized spectra."""
     mags = magnitude_frames(audio, spec, config)
     ref_mags = magnitude_frames(reference_audio, spec, config)
     sums = np.sum(mags, axis=1)
@@ -409,88 +410,32 @@ def spectral_tvd(
     return float(np.mean(per_frame))
 
 
-def evaluate_rendered_candidate(
-    full_audio: np.ndarray,
-    ablated_audio_by_op: Mapping[int, np.ndarray],
-    active_ops: Iterable[int],
-    spec: RenderSpec,
-    config: QualityConfig | None = None,
-) -> CandidateAssessment:
-    """Score a rendered candidate and its hashed operator ablations."""
-    if config is None:
-        config = QualityConfig()
-    active = validate_active_set(active_ops)
-
-    full = np.asarray(full_audio, dtype=np.float64)
-    if not np.all(np.isfinite(full)):
-        return CandidateAssessment(
-            features=None,
-            operators=(),
-            failures=("finite",),
-        )
-
-    features = extract_audio_features(full, spec, config)
-    failures: list[str] = list(audio_gate_failures(features, config))
-    operators: list[OperatorContribution] = []
-
-    full_rms = float(np.sqrt(np.mean(full**2)))
-    for op in active:
-        if op not in ablated_audio_by_op:
-            raise ValueError(f"missing ablated audio for active operator {op}")
-        ablated = np.asarray(ablated_audio_by_op[op], dtype=np.float64)
-        if not np.all(np.isfinite(ablated)):
-            failures.append(f"ablation_finite:{op}")
-            continue
-
-        role = operator_role(op)
-        if role == "carrier":
-            # Carriers sum linearly and feed no other operator in algorithm 1,
-            # so full - ablated is exactly this carrier stack's solo waveform.
-            solo_rms = float(np.sqrt(np.mean((full - ablated) ** 2)))
-            ratio = solo_rms / (full_rms + POWER_FLOOR)
-            operators.append(
-                OperatorContribution(
-                    op_index=op,
-                    role=role,
-                    carrier_solo_rms_ratio=ratio,
-                )
-            )
-            if ratio < config.carrier_solo_rms_ratio_min:
-                failures.append(f"carrier_utilization:{op}")
-        else:
-            distance = spectral_tvd(full, ablated, spec, config)
-            operators.append(
-                OperatorContribution(
-                    op_index=op,
-                    role=role,
-                    modulator_spectral_tvd=distance,
-                )
-            )
-            if distance < config.modulator_spectral_tvd_min:
-                failures.append(f"modulator_utilization:{op}")
-
-    return CandidateAssessment(
-        features=features,
-        operators=tuple(operators),
-        failures=tuple(failures),
-    )
-
-
-def mute_operator(preset: Preset, op_index: int) -> Preset:
-    """Return a copy of ``preset`` with one operator's output level at zero."""
+def mute_operators(preset: Preset, op_indices: Iterable[int]) -> Preset:
+    """Return a copy with the listed operators' output levels set to zero."""
     patch = preset.to_patch()
-    patch.op[op_index].output_level = 0
+    for raw_op in op_indices:
+        op = int(raw_op)
+        if not 0 <= op < 6:
+            raise ValueError(f"invalid operator index: {op}")
+        patch.op[op].output_level = 0
     return patch.to_preset()
 
 
+def _rms(x: np.ndarray) -> float:
+    array = np.asarray(x, dtype=np.float64)
+    if array.size == 0:
+        return 0.0
+    return float(np.sqrt(np.mean(array**2)))
+
+
 def assess_preset(
-    renderer: PresetRenderer,
+    renderer: Any,
     preset: Preset,
     active_ops: Iterable[int],
     spec: RenderSpec,
     config: QualityConfig | None = None,
 ) -> CandidateAssessment:
-    """Run structural, audio, and causal-utilization gates on one preset."""
+    """Run structural, basic-audio, and core causal gates on one candidate."""
     if config is None:
         config = QualityConfig()
     active = validate_active_set(active_ops)
@@ -503,30 +448,78 @@ def assess_preset(
     structural = preset_structure_failures(preset, active)
     if structural:
         return CandidateAssessment(
-            features=None,
-            operators=(),
-            failures=structural,
+            features=None, operators=(), failures=structural
         )
 
-    full_audio = renderer.render(preset)
-    if not np.all(np.isfinite(full_audio)):
+    full = np.asarray(renderer.render(preset), dtype=np.float64)
+    if not np.all(np.isfinite(full)):
         return CandidateAssessment(
-            features=None,
-            operators=(),
-            failures=("finite",),
+            features=None, operators=(), failures=("finite",)
         )
 
-    features = extract_audio_features(full_audio, spec, config)
-    basic_failures = audio_gate_failures(features, config)
-    if basic_failures:
+    features = extract_audio_features(full, spec)
+    failures: list[str] = []
+    if not (config.peak_min <= features.peak <= config.peak_max):
+        failures.append("peak")
+    if features.note_rms < config.note_rms_min:
+        failures.append("note_rms_min")
+    if features.dc_offset > config.dc_offset_max:
+        failures.append("dc_offset")
+    if failures:
         return CandidateAssessment(
-            features=features,
-            operators=(),
-            failures=basic_failures,
+            features=features, operators=(), failures=tuple(failures)
         )
 
-    ablated = {
-        op: renderer.render(mute_operator(preset, op))
-        for op in active
-    }
-    return evaluate_rendered_candidate(full_audio, ablated, active, spec, config)
+    operators: list[OperatorContribution] = []
+    carrier_ops = [op for op in active if op in CARRIERS]
+    carrier_solos: dict[int, float] = {}
+    for op in carrier_ops:
+        ablated = np.asarray(
+            renderer.render(mute_operators(preset, [op])), dtype=np.float64
+        )
+        solo = full - ablated
+        carrier_solos[op] = _rms(solo)
+
+    loudest_solo = max(carrier_solos.values()) if carrier_solos else 0.0
+    for op in carrier_ops:
+        solo_rms = carrier_solos[op]
+        relative = solo_rms / (loudest_solo + 1e-20)
+        operators.append(
+            OperatorContribution(
+                op_index=op,
+                role="carrier",
+                carrier_solo_rms=float(solo_rms),
+                carrier_relative_balance=float(relative),
+            )
+        )
+        if relative < config.carrier_relative_balance_min:
+            failures.append(f"carrier_balance:{op}")
+
+    for car, mod in ((0, 1), (2, 3)):
+        if car not in active or mod not in active:
+            continue
+        other_carrier = 2 if car == 0 else 0
+        stack_full = np.asarray(
+            renderer.render(mute_operators(preset, [other_carrier])),
+            dtype=np.float64,
+        )
+        stack_muted = np.asarray(
+            renderer.render(mute_operators(preset, [other_carrier, mod])),
+            dtype=np.float64,
+        )
+        distance = float(spectral_tvd(stack_full, stack_muted, spec))
+        operators.append(
+            OperatorContribution(
+                op_index=mod,
+                role="modulator",
+                modulator_isolated_tvd=distance,
+            )
+        )
+        if distance < config.modulator_isolated_tvd_min:
+            failures.append(f"modulator_utilization:{mod}")
+
+    return CandidateAssessment(
+        features=features,
+        operators=tuple(operators),
+        failures=tuple(failures),
+    )

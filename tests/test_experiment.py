@@ -117,20 +117,17 @@ class DesignAndConfigTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 verify_frozen_ga_config(bad_path, config)
 
-    def test_frozen_main_target_config_file(self):
+    def test_pilot_target_config_file_matches_code_defaults(self):
         config_path = (
             Path(__file__).resolve().parents[1]
-            / "configs/target_gen_main_v1.json"
+            / "configs/target_gen_pilot_v1min.json"
         )
         loaded = TargetGenConfig.from_dict(
             json.loads(config_path.read_text(encoding="utf-8"))
         )
-        self.assertEqual(loaded.config_version, "main-v1")
-        expected = replace(TargetGenConfig(), config_version="main-v1")
-        self.assertEqual(loaded, expected)
-        self.assertEqual(
-            loaded.active_sets, CANONICAL_ACTIVE_OPS
-        )
+        self.assertEqual(loaded.config_version, "pilot-v1min")
+        self.assertEqual(loaded, TargetGenConfig())
+        self.assertEqual(loaded.active_sets, CANONICAL_ACTIVE_OPS)
 
     def test_cli_parsing_and_no_design_overrides(self):
         from exp.run_experiment import parse_args

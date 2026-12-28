@@ -1,8 +1,7 @@
-"""Generate validated target presets for all four operator-unlocking tests.
+"""Generate v1min target presets for the four Dexed operator-unlocking tests.
 
-Pilot runs must use a separate seed and output directory from main targets.
-Output directories must not already exist; existing main results are never
-overwritten.
+Pilot runs use non-main seeds and fresh output directories. Existing target
+suites and results are never overwritten.
 """
 
 from __future__ import annotations
@@ -18,14 +17,20 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from lib.target_gen import TargetGenConfig, TargetGenerationError, generate_target_suite
+from lib.target_gen import (
+    RESERVED_CALIBRATION_AND_V1_MAIN_SEEDS,
+    RESERVED_PILOT_SEEDS,
+    TargetGenConfig,
+    TargetGenerationError,
+    generate_target_suite,
+)
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description=(
-            "Generate validated, diverse target presets and rendered audio "
-            "for the four Dexed algorithm-1 operator-unlocking tests."
+            "Generate v1min target presets for the four Dexed "
+            "operator-unlocking tests."
         )
     )
     parser.add_argument(
@@ -50,13 +55,13 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--pool-size",
         type=int,
         default=None,
-        help="Override config pool size (candidates evaluated per test).",
+        help="Override config pool size (pilot only; main configs forbid overrides).",
     )
     parser.add_argument(
         "--n-per-test",
         type=int,
         default=None,
-        help="Override number of selected targets per test (default: 8).",
+        help="Override config targets per test (pilot only; main configs forbid overrides).",
     )
     parser.add_argument(
         "--config",
@@ -64,7 +69,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         default=None,
         help=(
             "Optional JSON config file (same schema as generator_config in "
-            "manifest.json) to load prior and gate settings."
+            "manifest.json); defaults to TargetGenConfig defaults."
         ),
     )
     parser.add_argument(
@@ -88,6 +93,10 @@ def load_config(config_path: Path | None, args: argparse.Namespace) -> TargetGen
     if args.n_per_test is not None:
         overrides["n_per_test"] = args.n_per_test
     if overrides:
+        if config.config_version.startswith("main-"):
+            raise ValueError(
+                "pool-size/n-per-test overrides are not allowed for main configs"
+            )
         config = replace(config, **overrides)
     return config
 
@@ -103,7 +112,12 @@ def main(argv: list[str] | None = None) -> int:
             workers=args.workers,
             include_mrstft_diagnostics=not args.no_mrstft,
         )
-    except (ValueError, FileExistsError, json.JSONDecodeError, TargetGenerationError) as exc:
+    except (
+        ValueError,
+        FileExistsError,
+        json.JSONDecodeError,
+        TargetGenerationError,
+    ) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
 
@@ -111,6 +125,11 @@ def main(argv: list[str] | None = None) -> int:
     print(
         f"Config version: {config.config_version}; seed: {args.seed}; "
         f"pool size: {config.pool_size}; targets/test: {config.n_per_test}"
+    )
+    print(
+        "Protected calibration/v1-main seeds: "
+        f"{RESERVED_CALIBRATION_AND_V1_MAIN_SEEDS}; "
+        f"reserved pilot seeds: {RESERVED_PILOT_SEEDS}"
     )
     for test in manifest["tests"]:
         print(

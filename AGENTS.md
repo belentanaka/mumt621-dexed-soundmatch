@@ -54,12 +54,13 @@ spectral distance computed with auraloss; parameter error is diagnostic only.
   is not used in the main-study report (no AUC or pass-threshold grid either).
   Raw traces are preserved in `runs/*_trace.npz` if extra summaries are ever
   wanted. Parameter error is diagnostic only.
-- Main-study settings settled: frozen target config
-  `configs/target_gen_main_v1.json` (`config_version="main-v1"`, numeric
-  priors/gates/pool size identical to `pilot-v1`), main target seed
+- Archived v1 main-study settings: frozen old target config
+  `configs/archive/target_gen_main_v1.json` (`config_version="main-v1"`), seed
   `20270101`, target suite `results/targets_main_seed20270101`, run master seed
-  `20270201` (`rep_idx=0..4`), and device `mps` with 8 workers for both GA and
-  random search.
+  `20270201` (`rep_idx=0..4`), device `mps` with 8 workers. Preserved at tag
+  `main-v1-frozen`. Current canonical generator is v1min; a fresh frozen
+  `main-v1min` config/target seed and 320-run campaign are required for a new
+  main study.
 
 ## Genome representation
 
@@ -136,28 +137,36 @@ for the Lean campaign and `GAConfig` defaults are frozen from its report.
   algorithm 0, feedback 0, transpose 24, key sync on, zero LFO depths, neutral
   pitch envelope and operator sensitivities/scaling, and `output_level=0` on
   all six operators; active operators get their output level from the genome.
-- `lib/target_quality.py`: working pure-NumPy audio and causal-utilization
-  gates. Checks non-silence/loudness band, sustained activity, clean release
-  tail and endpoint, DC offset, spectral centroid, high-frequency power share,
-  spectral flatness, carrier solo RMS contribution, and modulator short-time
-  spectral total-variation distance under output-level ablation. Structural
-  checks enforce carrier-before-modulator active sets and output-level
-  silence of inactive operators.
-- `lib/target_gen.py`: working deterministic target generator. Uses role-based
-  native priors (same carrier/modulator prior regardless of test), fixed
-  candidate pools with per-candidate seeds, multiprocessing, stratified
-  farthest-point selection, canonical re-validation, and atomic artifact
-  writing. Saves manifest, compact `targets.npz`, per-target `.npy`/`.wav`
-  audio, pool summary, and per-candidate audit logs. Records optional MRSTFT
-  diagnostics the proper way: `mrstft(candidate, target)` with target second.
-  `load_target_manifest()` verifies saved render constants and base-preset hash
-  against current fixed settings for future experiment runners.
-- `exp/generate_targets.py`: working CLI for pilot or main target generation;
-  refuses to overwrite an existing output directory.
+- `lib/target_quality.py`: shared pure-NumPy feature extraction and minimal
+  core-only target gates (structural levels, peak 0.12–0.95, held-note RMS
+  ≥ 0.02 with no upper bound, DC ≤ 0.005, relative carrier balance ≥ 0.30,
+  isolated-stack modulator TVD ≥ 0.08). No activity-fraction, centroid/HF/
+  flatness, tail/endpoint, RMS-upper, full-mix modulator, or solo/full carrier
+  gates. `RenderSpec`, `AudioFeatures`, `extract_audio_features`,
+  `spectral_tvd`, `validate_active_set`, and renderer helpers remain available
+  for the experiment runner/analysis. The old full v1 gate implementation is
+  archived at git tag `main-v1-frozen`.
+- `lib/target_gen.py`: canonical v1min deterministic target generator.
+  `TargetPriorConfig` holds the complete frozen v1 role-based prior
+  (carrier/modulator modes, ratio menus, color probabilities, envelope/level/
+  attack/release ranges, detune), and `TargetGenConfig` adds the v1min gate
+  stack and v1 centroid strata (`320/520` register for test 1, `650/1400`
+  brightness for tests 2–4), `[3,3,2]` quotas, greedy farthest-point diversity
+  selection, dedup, per-candidate seeds, schema-v1 artifacts, and seed guards.
+  `sample_native_preset`, `diversity_descriptor`, `compute_mrstft_diagnostics`,
+  and `load_target_manifest` remain available. The old full-gate v1 generator
+  is archived at git tag `main-v1-frozen`.
+- `configs/target_gen_pilot_v1min.json`: frozen v1min pilot config
+  (`config_version="pilot-v1min"`) embedding the complete v1 prior. Old v1 main
+  config archived at `configs/archive/target_gen_main_v1.json`.
+- `exp/generate_targets.py`: canonical v1min target-generation CLI; refuses to
+  overwrite an existing output directory and guards reserved seeds.
 - `tests/test_target_quality.py` and `tests/test_target_gen.py`: unittest
-  suites for gates, sampling, selection, reproducible generation across
-  workers, and artifact writing. Run with `PYTHONPATH=. .venv/bin/python -m
-  unittest tests.test_target_quality tests.test_target_gen -v`.
+  suites for minimal gates, removed optional gates, isolated-stack modulator
+  TVD, carrier relative balance, v1 selection/quotas, loader/self-loss
+  compatibility, worker determinism, config round-trip, and seed guards. Run
+  with `PYTHONPATH=. .venv/bin/python -m unittest
+  tests.test_target_quality tests.test_target_gen -v`.
 - `lib/evaluator.py`: working `MRSTFTLossSpec`, `build_mrstft_loss`,
   `TargetEvaluator`, and `BestSoFarLogger`. Explicit default MRSTFT spec
   (`sample_rate=44100`, `fft_sizes=(1024, 2048, 512)`,
@@ -202,8 +211,10 @@ for the Lean campaign and `GAConfig` defaults are frozen from its report.
 - `lib/ga_calibration.py` retains its own inline uniform random-search loop
   (bit-identical to `RandomSearch` draws) so calibration code fingerprints
   and completed calibration manifests remain unchanged.
-- `configs/target_gen_main_v1.json`: frozen main target-generation config
-  (`config_version="main-v1"`, numeric values identical to `pilot-v1`).
+- `configs/archive/target_gen_main_v1.json`: archived old v1 main
+  target-generation config (`config_version="main-v1"`). It matches the old
+  full-gate v1 generator preserved at tag `main-v1-frozen` and is not parsed by
+  the current consolidated `TargetGenConfig` schema.
 - `lib/experiment.py`: main-study runner core. Builds the exact 320-job grid
   (4 tests x 8 targets x 5 seeds x 2 methods) with shared CRN seed entropy
   `[run_master_seed, test_idx, target_idx, rep_idx]`; runs `GASearch` and
@@ -242,18 +253,27 @@ for the Lean campaign and `GAConfig` defaults are frozen from its report.
 - `exp/`: target generation, GA calibration, and main experiment CLIs
   implemented. Pilot/calibration target runs use separate seeds/output
   directories (under ignored `results/`).
-- Main targets: `results/targets_main_seed20270101` (`main-v1`, seed
-  `20270101`, 32 targets; verified disjoint from reserved pilot suites).
-- Main campaign: `results/main_experiment_20270201` completed 320 runs
-  (6,432,000 evaluations) in 10,679 s (~2.97 h) on MPS with 8 workers.
-  `main_report.json` (raw MRSTFT only), `runs.csv`, `per_target.csv`,
-  `per_test.csv`, `curves_checkpoints.csv`, `curves.npz`, and `run.log` are
-  written. CRN pair check passed on all 160 cells with first-100-eval max abs
-  diff `0.0`. GA achieved lower raw MRSTFT than random search on all 40/40 runs
-  and 8/8 targets in every test; per-test GA-minus-RS mean differences (95%
-  target-cluster bootstrap CI) were test 1 `-1.2406 [-1.3937, -1.0603]`,
-  test 2 `-1.4051 [-1.7297, -1.1589]`, test 3 `-1.1806 [-1.5164, -0.8987]`,
-  test 4 `-1.0761 [-1.2352, -0.9129]`.
+- Archived old v1 study targets/results (must not be overwritten):
+  `results/targets_main_seed20270101` (`main-v1`, seed `20270101`, 32 targets)
+  and `results/main_experiment_20270201` (completed 320 runs, 6,432,000
+  evaluations, ~2.97 h MPS/8 workers; report/CSVs/curves/run.log written; CRN
+  check 160 cells max abs diff `0.0`; GA beat RS on 40/40 runs and 8/8 targets
+  in every test; per-test GA-minus-RS means were test 1
+  `-1.2406 [-1.3937, -1.0603]`, test 2 `-1.4051 [-1.7297, -1.1589]`,
+  test 3 `-1.1806 [-1.5164, -0.8987]`, test 4 `-1.0761 [-1.2352, -0.9129]`).
+  Preserved with old code/config at tag `main-v1-frozen` and
+  `configs/archive/target_gen_main_v1.json`.
+- Consolidated v1min status: `lib/target_gen.py` and `lib/target_quality.py`
+  now contain the v1min generator (v1 priors + v1 diversity selection +
+  core-only gates). 19 consolidated target tests and the full 118-test suite
+  pass; consolidated generator reproduces the existing v1min pilot targets,
+  audio, and pool summary on seed `20270314` exactly. Pilot artifacts remain in
+  `results/targets_pilot_v1min_seed20270314` (911/1000, 829/1000, 523/1000,
+  480/1000 passed) with smoke in `results/v1min_pilot_smoke_20270314`; user
+  approved the v1min target direction. Earlier v2 exploration is archived
+  unmerged on branch `pilot-v2-targets` (`f3f50a3`, `887f3de`). No new
+  main-v1min target suite or campaign exists yet; old v1 main study remains
+  archived separately.
 - There is no dependency manifest or installed package yet. `.venv/` is
   ignored. DEAP remains installed but is no longer used by the project.
 
@@ -275,12 +295,18 @@ regenerating calibration targets and re-verifying the GA configuration.
 - Once code imports local `lib` modules, the repository root must be on the
   import path (for example `PYTHONPATH=.`) or the project must be installed.
   The target-generation CLI inserts the repository root itself.
-- Generate pilot targets (example; use a fresh seed/output directory):
-  `.venv/bin/python exp/generate_targets.py --seed 999 --out-dir
-  results/targets_pilot_seed999 --workers 4`.
-- Run the target test suites:
+- Run the consolidated target test suites:
   `PYTHONPATH=. .venv/bin/python -m unittest tests.test_target_quality
   tests.test_target_gen -v`.
+- Generate v1min pilot targets (fresh non-main seed/output directory; example
+  uses reserved pilot seed `20270314`):
+  `.venv/bin/python exp/generate_targets.py --seed 20270314 --config
+  configs/target_gen_pilot_v1min.json --out-dir
+  results/targets_pilot_v1min_seed20270314 --workers 8`.
+- Run smoke preflight on a v1min pilot suite (fresh output dir):
+  `.venv/bin/python exp/run_experiment.py smoke --target-suite
+  results/targets_pilot_v1min_seed20270314 --run-master-seed 20270323 --out-dir
+  results/v1min_pilot_smoke_20270314 --workers 8`.
 - Run the evaluator and calibration test suites:
   `PYTHONPATH=. .venv/bin/python -m unittest tests.test_evaluator
   tests.test_ga_calibration -v`.
@@ -290,11 +316,11 @@ regenerating calibration targets and re-verifying the GA configuration.
 - Run the main experiment test suites:
   `PYTHONPATH=. .venv/bin/python -m unittest tests.test_experiment
   tests.test_experiment_analysis -v`.
-- Generate the frozen main target suite once (fresh directory; committed seed
-  `20270101`, config version `main-v1`):
-  `.venv/bin/python exp/generate_targets.py --seed 20270101 --config
-  configs/target_gen_main_v1.json --out-dir results/targets_main_seed20270101
-  --workers 8`.
+- Old v1 main target generation is archived at tag `main-v1-frozen`
+  (`configs/target_gen_main_v1.json` now lives at
+  `configs/archive/target_gen_main_v1.json` and is not used by the consolidated
+  generator). New `main-v1min` config/seed/target suite will be frozen before
+  any new main campaign.
 - Run the main experiment (use a fresh output directory; include `--resume`
   only to continue an interrupted run in the same directory):
   1. `.venv/bin/python exp/run_experiment.py smoke --out-dir <DIR>` (preflight
@@ -362,18 +388,26 @@ regenerating calibration targets and re-verifying the GA configuration.
   Keep GA-calibration targets disjoint from main targets. Reserved non-main
   seeds `300, 666, 700, 999` (with `300` = GA tune, `666` = GA holdout,
   `999` = GA budget check, `700` = pilot) must never be used as the main
-  target seed.
+  target seed. The exploratory v2/v1min pilot seeds `20270311` (v2 Pilot A),
+  `20270313` (v2b flat), and `20270314` (v1min pilot) are reserved non-main
+  seeds (with holdout `20270312`); never use any as a main target seed. Do not
+  overwrite v1 target suites or results; any new main target suite requires a
+  fresh frozen config, fresh committed main seed, fresh output directory, and
+  explicit agreement.
 - Update this file when implementation status or settled decisions change.
 
 ## Settled main-study decisions
 
 - Render constants: `NOTE_DURATION=1.5`, `RENDER_DURATION=2.0` (2.0 s total
   audio), fixed pitch/velocity unchanged from `lib/synth.py`.
-- Target suite: `configs/target_gen_main_v1.json` (`main-v1`, numeric priors,
-  gates, strata, and `pool_size=1000`/`n_per_test=8` identical to `pilot-v1`),
-  committed main target seed `20270101`, generated once into a fresh
-  `results/targets_main_seed20270101`, checked disjoint from reserved suites
-  300/666/700/999.
+- Target suite: old v1 main targets (`configs/archive/target_gen_main_v1.json`,
+  seed `20270101`, `results/targets_main_seed20270101`) are archived with tag
+  `main-v1-frozen`. Current canonical generator is v1min (v1 priors + v1
+  selection + core-only gates); a fresh frozen `main-v1min` config/committed
+  seed/target suite and 320-run campaign are required before any new main study
+  is reported. Pilot verification suite is seed `20270314` in
+  `results/targets_pilot_v1min_seed20270314`; holdout `20270312` remains
+  untouched.
 - Run seeds and pairing: `run_master_seed=20270201`, `rep_idx=0..4`,
   `SeedSequence([run_master_seed, test_idx, target_idx, rep_idx])` shared by GA
   and random search (CRN, no method tag).

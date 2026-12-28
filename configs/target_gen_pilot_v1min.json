@@ -1,0 +1,71 @@
+{
+  "config_version": "pilot-v1min",
+  "unlocking_order_zero_based": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "pool_size": 1000,
+  "n_per_test": 8,
+  "prior": {
+    "carrier_pitch_ratios": [
+      [0, 0, 1.0],
+      [1, 0, 3.0],
+      [1, 25, 1.0],
+      [1, 50, 1.0],
+      [2, 0, 3.0],
+      [3, 0, 1.0]
+    ],
+    "carrier_envelopes": [
+      [0.5, {"l1": [92, 99], "l2": [86, 98], "l3": [80, 96], "r2": [55, 84], "r3": [50, 79]}],
+      [0.35, {"l1": [94, 99], "l2": [78, 93], "l3": [70, 89], "r2": [45, 74], "r3": [40, 69]}],
+      [0.15, {"l1": [99, 99], "l2": [65, 87], "l3": [25, 57], "r2": [50, 79], "r3": [45, 74]}]
+    ],
+    "carrier_output_level": [78, 99],
+    "carrier_attack_rate": [68, 95],
+    "carrier_release_rate": [62, 96],
+    "modulator_modes": [
+      {
+        "name": "warm",
+        "weight": 0.45,
+        "simple_ratios": [[0, 0], [1, 0], [1, 0], [1, 50], [2, 0]],
+        "color_ratios": [],
+        "color_probability": 0.0,
+        "output_level": [58, 82],
+        "envelope": {"l1": [92, 99], "l2": [84, 97], "l3": [74, 93], "r2": [50, 80], "r3": [45, 75]}
+      },
+      {
+        "name": "mid",
+        "weight": 0.35,
+        "simple_ratios": [[0, 0], [1, 0], [1, 0], [1, 50], [2, 0], [2, 0], [3, 0]],
+        "color_ratios": [[1, 14], [1, 25], [1, 33], [2, 25]],
+        "color_probability": 0.15,
+        "output_level": [72, 92],
+        "envelope": {"l1": [94, 99], "l2": [86, 99], "l3": [80, 97], "r2": [50, 85], "r3": [45, 80]}
+      },
+      {
+        "name": "bright",
+        "weight": 0.2,
+        "simple_ratios": [[1, 50], [2, 0], [2, 0], [3, 0], [2, 50]],
+        "color_ratios": [[1, 14], [2, 25], [3, 15]],
+        "color_probability": 0.2,
+        "output_level": [84, 99],
+        "envelope": {"l1": [96, 99], "l2": [90, 99], "l3": [88, 99], "r2": [55, 85], "r3": [50, 80]}
+      }
+    ],
+    "modulator_attack_rate": [70, 95],
+    "modulator_release_rate": [65, 96],
+    "detune_range": [0, 14]
+  },
+  "quality": {
+    "peak_min": 0.12,
+    "peak_max": 0.95,
+    "note_rms_min": 0.02,
+    "dc_offset_max": 0.005,
+    "carrier_relative_balance_min": 0.3,
+    "modulator_isolated_tvd_min": 0.08
+  },
+  "brightness_strata_hz": [650.0, 1400.0],
+  "register_strata_hz": [320.0, 520.0]
+}

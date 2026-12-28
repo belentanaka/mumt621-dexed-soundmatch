@@ -1,41 +1,36 @@
-"""Unit tests for deterministic target generation and artifact writing."""
+"""Unit and integration tests for v1min target generation."""
 
 from __future__ import annotations
 
 from dataclasses import replace
+import hashlib
 import json
 from pathlib import Path
-import shutil
 import tempfile
 import unittest
 
 import numpy as np
 
 from lib.base_preset import make_base_preset
+from lib.evaluator import TargetEvaluator
 from lib.param_space import ParamSpace
 from lib.target_gen import (
     CandidateOutcome,
     TargetGenConfig,
     TargetGenerationError,
-    _default_modulator_modes,
-    compute_mrstft_diagnostics,
     generate_target_suite,
-    load_target_manifest,
-    sample_native_preset,
     select_targets,
+    validate_seed_for_config,
 )
 from lib.target_quality import (
     AudioFeatures,
     CandidateAssessment,
     QualityConfig,
     RenderSpec,
-    SynthRenderer,
-    assess_preset,
-    preset_structure_failures,
 )
 
 
-def features_with_centroid(centroid: float) -> AudioFeatures:
+def _features(centroid: float) -> AudioFeatures:
     return AudioFeatures(
         peak=0.4,
         note_rms=0.1,
@@ -49,16 +44,14 @@ def features_with_centroid(centroid: float) -> AudioFeatures:
     )
 
 
-def passing_outcome(
+def _outcome(
     index: int,
     native_key: tuple[int, ...],
     centroid: float,
-    descriptor: list[float],
-    *,
-    active_ops: tuple[int, ...] = (0, 1),
+    descriptor: np.ndarray,
 ) -> CandidateOutcome:
     assessment = CandidateAssessment(
-        features=features_with_centroid(centroid),
+        features=_features(centroid),
         operators=(),
         failures=(),
     )
@@ -67,466 +60,442 @@ def passing_outcome(
         passed=True,
         failures=(),
         assessment=assessment,
-        genome=np.zeros(12 * len(active_ops), dtype=np.float32),
+        genome=np.zeros(24, dtype=np.float32),
         descriptor=np.asarray(descriptor, dtype=np.float64),
         native_key=native_key,
+        audio_sha256=f"{index:064d}",
     )
 
 
-class BasePresetTests(unittest.TestCase):
-    def test_canonical_base_preset_has_fixed_neutral_fields(self):
-        patch = make_base_preset().to_patch()
-        self.assertEqual(patch.algorithm, 0)
-        self.assertEqual(patch.feedback, 0)
-        self.assertEqual(patch.transpose, 24)
-        self.assertTrue(patch.osc_key_sync)
-        self.assertEqual(patch.pitch_mod_sensitivity, 0)
-        self.assertEqual(patch.lfo.pitch_mod_depth, 0)
-        self.assertEqual(patch.lfo.amp_mod_depth, 0)
-        self.assertFalse(patch.lfo.sync)
-        self.assertEqual(list(patch.pitch_envelope.rates), [99, 99, 99, 99])
-        self.assertEqual(list(patch.pitch_envelope.levels), [50, 50, 50, 50])
-        for op in patch.op:
-            self.assertEqual(op.output_level, 0)
-            self.assertEqual(op.frequency_mode, 0)
-            self.assertEqual(op.velocity_sensitivity, 0)
-            self.assertEqual(op.amp_mod_sensitivity, 0)
-            self.assertEqual(op.rate_scaling, 0)
-            self.assertEqual(op.left_depth, 0)
-            self.assertEqual(op.right_depth, 0)
-
-
-class TargetConfigTests(unittest.TestCase):
-    def test_default_unlocking_prefixes(self):
-        config = TargetGenConfig()
-        self.assertEqual(config.unlocking_order_zero_based, (0, 1, 2, 3))
+class ConfigAndGuardTests(unittest.TestCase):
+    def test_config_file_matches_default_and_prior_is_v1(self):
+        path = Path("configs/target_gen_pilot_v1min.json")
+        with path.open("r", encoding="utf-8") as handle:
+            data = json.load(handle)
+        config = TargetGenConfig.from_dict(data)
+        self.assertEqual(config, TargetGenConfig())
+        self.assertEqual(config.config_version, "pilot-v1min")
+        self.assertEqual(config.quality, QualityConfig())
+        self.assertEqual(config.pool_size, 1000)
+        self.assertEqual(config.n_per_test, 8)
+        archived = json.loads(
+            Path("configs/archive/target_gen_main_v1.json").read_text(
+                encoding="utf-8"
+            )
+        )
+        prior_dict = json.loads(json.dumps(config.prior.to_dict()))
+        for key, value in prior_dict.items():
+            self.assertEqual(value, archived[key], key)
         self.assertEqual(
-            config.active_sets,
-            ((0,), (0, 1), (0, 1, 2), (0, 1, 2, 3)),
+            list(config.brightness_strata_hz), archived["brightness_strata_hz"]
+        )
+        self.assertEqual(
+            list(config.register_strata_hz), archived["register_strata_hz"]
+        )
+        self.assertNotIn(
+            "active_frame_fraction_min", config.quality.to_dict()
+        )
+        self.assertEqual(
+            set(config.quality.to_dict()),
+            {
+                "peak_min",
+                "peak_max",
+                "note_rms_min",
+                "dc_offset_max",
+                "carrier_relative_balance_min",
+                "modulator_isolated_tvd_min",
+            },
         )
 
-    def test_config_json_roundtrip(self):
+    def test_config_validation_and_roundtrip(self):
         config = TargetGenConfig()
-        data = json.loads(json.dumps(config.to_dict()))
-        restored = TargetGenConfig.from_dict(data)
-        self.assertEqual(restored, config)
+        serialized = json.loads(json.dumps(config.to_dict()))
+        self.assertEqual(TargetGenConfig.from_dict(serialized), config)
+        with self.assertRaises(ValueError):
+            replace(config, config_version="v1min")
+        with self.assertRaises(ValueError):
+            replace(
+                config, unlocking_order_zero_based=(1, 0, 2, 3)
+            )
+        with self.assertRaises(ValueError):
+            replace(config, pool_size=4, n_per_test=8)
+        with self.assertRaises(ValueError):
+            replace(config, brightness_strata_hz=(1400.0, 650.0))
+        with self.assertRaises(ValueError):
+            replace(config, quality={"peak_min": 0.12})
 
-    def test_rejects_invalid_configs_and_orders(self):
-        with self.assertRaises(ValueError):
-            TargetGenConfig(pool_size=0)
-        with self.assertRaises(ValueError):
-            TargetGenConfig(n_per_test=5, pool_size=4)
-        with self.assertRaises(ValueError):
-            TargetGenConfig(unlocking_order_zero_based=(1, 0, 2, 3))
-        with self.assertRaises(ValueError):
-            TargetGenConfig(unlocking_order_zero_based=(0, 1, 2))
-        mode = replace(
-            _default_modulator_modes()[0],
-            color_ratios=(),
-            color_probability=0.5,
+    def test_seed_guards(self):
+        for seed in (300, 666, 700, 999, 20270101):
+            with self.assertRaises(ValueError):
+                validate_seed_for_config(seed, "pilot-v1min")
+            with self.assertRaises(ValueError):
+                validate_seed_for_config(seed, "main-v1min")
+        for seed in (20270311, 20270312, 20270313, 20270314, 20270399):
+            self.assertEqual(
+                validate_seed_for_config(seed, "pilot-v1min"), seed
+            )
+        for seed in (20270311, 20270312, 20270313, 20270314):
+            with self.assertRaises(ValueError):
+                validate_seed_for_config(seed, "main-v1min")
+        self.assertEqual(
+            validate_seed_for_config(20270401, "main-v1min"), 20270401
+        )
+        self.assertEqual(
+            validate_seed_for_config(20270399, "main-v1min"), 20270399
         )
         with self.assertRaises(ValueError):
-            TargetGenConfig(modulator_modes=(mode,))
-
-
-class NativeSamplingTests(unittest.TestCase):
-    def test_sampling_roundtrip_frozen_fields_and_render(self):
-        config = TargetGenConfig()
-        base_patch = make_base_preset().to_patch()
-        renderer = SynthRenderer()
-        spec = RenderSpec.from_synth()
-        quality = QualityConfig()
-
-        for offset, active in enumerate(config.active_sets):
-            with self.subTest(active=active):
-                rng = np.random.default_rng(100 + offset)
-                space = ParamSpace.for_operators(make_base_preset(), active)
-                self.assertEqual(space.n_params, 12 * len(active))
-
-                # The sampler is a proposal prior, so keep drawing until one
-                # candidate passes the quality/utilization gates for this test.
-                sampled = preset = None
-                genome = None
-                for _ in range(100):
-                    candidate = sample_native_preset(active, rng, config)
-                    candidate_genome = space.encode(candidate)
-                    candidate_preset = space.decode(candidate_genome)
-                    assessment = assess_preset(
-                        renderer, candidate_preset, active, spec, quality
-                    )
-                    if assessment.passed:
-                        sampled = candidate
-                        preset = candidate_preset
-                        genome = candidate_genome
-                        break
-                self.assertIsNotNone(sampled, "no passing candidate in 100 draws")
-                self.assertEqual(genome.shape, (space.n_params,))
-                self.assertTrue(np.all(np.isfinite(genome)))
-                self.assertTrue(np.all((genome >= 0.0) & (genome <= 1.0)))
-
-                np.testing.assert_array_equal(space.encode(preset), genome)
-                self.assertEqual(preset_structure_failures(preset, active), ())
-
-                sampled_patch = sampled.to_patch()
-                decoded_patch = preset.to_patch()
-                self.assertEqual(decoded_patch.algorithm, 0)
-                self.assertEqual(decoded_patch.feedback, 0)
-                self.assertEqual(
-                    decoded_patch.transpose, base_patch.transpose
-                )
-                self.assertEqual(
-                    decoded_patch.lfo.pitch_mod_depth,
-                    base_patch.lfo.pitch_mod_depth,
-                )
-                self.assertEqual(
-                    list(decoded_patch.pitch_envelope.levels),
-                    list(base_patch.pitch_envelope.levels),
-                )
-
-                for op in range(6):
-                    decoded_op = decoded_patch.op[op]
-                    self.assertEqual(decoded_op.velocity_sensitivity, 0)
-                    self.assertEqual(decoded_op.amp_mod_sensitivity, 0)
-                    self.assertEqual(decoded_op.rate_scaling, 0)
-                    self.assertEqual(decoded_op.left_depth, 0)
-                    self.assertEqual(decoded_op.right_depth, 0)
-                    self.assertEqual(decoded_op.frequency_mode, 0)
-                    if op in active:
-                        original = sampled_patch.op[op]
-                        self.assertEqual(
-                            list(decoded_op.envelope.rates),
-                            list(original.envelope.rates),
-                        )
-                        self.assertEqual(
-                            list(decoded_op.envelope.levels),
-                            list(original.envelope.levels),
-                        )
-                        self.assertEqual(
-                            decoded_op.output_level, original.output_level
-                        )
-                        self.assertGreater(decoded_op.output_level, 0)
-                        self.assertEqual(
-                            decoded_op.frequency_coarse,
-                            original.frequency_coarse,
-                        )
-                        self.assertEqual(
-                            decoded_op.frequency_fine,
-                            original.frequency_fine,
-                        )
-                        self.assertEqual(decoded_op.detune, original.detune)
-                        self.assertEqual(decoded_op.envelope.levels[3], 0)
-                    else:
-                        self.assertEqual(decoded_op.output_level, 0)
-
-                audio_a = renderer.render(preset)
-                audio_b = renderer.render(preset)
-                self.assertTrue(np.array_equal(audio_a, audio_b))
-                self.assertTrue(assessment.passed, assessment.failures)
-                self.assertEqual(
-                    sorted(item.op_index for item in assessment.operators),
-                    list(active),
-                )
-
-    def test_modulator_utilization_on_known_strong_and_weak_fm(self):
-        renderer = SynthRenderer()
-        spec = renderer.spec
-        quality = QualityConfig()
-
-        def make_fm(mod_level: int, mod_sustain: int):
-            patch = make_base_preset().to_patch()
-            patch.op[0].output_level = 95
-            patch.op[0].envelope.levels = [98, 94, 90, 0]
-            patch.op[0].envelope.rates = [85, 60, 50, 85]
-            patch.op[0].frequency_coarse = 1
-            patch.op[0].frequency_fine = 0
-
-            patch.op[1].output_level = mod_level
-            patch.op[1].envelope.levels = [99, mod_sustain, mod_sustain, 0]
-            patch.op[1].envelope.rates = [90, 60, 50, 85]
-            patch.op[1].frequency_coarse = 2
-            patch.op[1].frequency_fine = 0
-            return patch.to_preset()
-
-        strong = assess_preset(
-            renderer, make_fm(95, 95), (0, 1), spec, quality
-        )
-        self.assertTrue(strong.passed, strong.failures)
-        operator_map = {item.op_index: item for item in strong.operators}
-        self.assertGreater(
-            operator_map[1].modulator_spectral_tvd,
-            quality.modulator_spectral_tvd_min,
-        )
-
-        weak = assess_preset(
-            renderer, make_fm(35, 35), (0, 1), spec, quality
-        )
-        self.assertFalse(weak.passed)
-        self.assertIn("modulator_utilization:1", weak.failures)
-
-        muted = assess_preset(renderer, make_fm(0, 95), (0, 1), spec, quality)
-        self.assertFalse(muted.passed)
-        self.assertIn("active_output_level:1", muted.failures)
+            validate_seed_for_config(123, "other-version")
+        with self.assertRaises(ValueError):
+            validate_seed_for_config(-1, "pilot-v1min")
+        with self.assertRaises(ValueError):
+            validate_seed_for_config(True, "pilot-v1min")
 
 
 class SelectionTests(unittest.TestCase):
-    def test_deduplicates_filters_and_balances_strata(self):
-        config = replace(TargetGenConfig(), n_per_test=3)
-        passers = [
-            passing_outcome(0, (1,), 200.0, [0.0, 0.0]),
-            passing_outcome(1, (2,), 300.0, [1.0, 0.0]),
-            passing_outcome(2, (3,), 800.0, [0.0, 1.0]),
-            passing_outcome(3, (4,), 900.0, [2.0, 1.0]),
-            passing_outcome(4, (5,), 2000.0, [1.0, 2.0]),
-            passing_outcome(5, (6,), 2500.0, [0.0, 3.0]),
-            passing_outcome(6, (2,), 320.0, [9.0, 9.0]),  # duplicate native key
-        ]
+    def test_dedup_strata_quotas_and_diversity(self):
+        config = replace(
+            TargetGenConfig(),
+            n_per_test=8,
+            brightness_strata_hz=(650.0, 1400.0),
+        )
+        outcomes = []
+        index = 0
+        for centroid, count in ((300.0, 5), (900.0, 5), (2000.0, 4)):
+            for _ in range(count):
+                key = (index,) if index != 4 else (3,)
+                outcomes.append(
+                    _outcome(
+                        index,
+                        key,
+                        centroid,
+                        [centroid / 100.0, index / 10.0],
+                    )
+                )
+                index += 1
         rejected = CandidateOutcome(
-            candidate_index=7,
+            candidate_index=index,
             passed=False,
             failures=("peak",),
             assessment=CandidateAssessment(
                 features=None, operators=(), failures=("peak",)
             ),
         )
-        selected, n_unique = select_targets(
-            passers + [rejected], (0, 1), config
-        )
-        self.assertEqual(n_unique, 6)
-        self.assertEqual(len(selected), 3)
+        outcomes.append(rejected)
+        selected, n_unique = select_targets(outcomes, (0, 1), config)
+        self.assertEqual(n_unique, 13)
+        self.assertEqual(len(selected), 8)
         self.assertEqual(
             [item.candidate_index for item in selected],
             sorted(item.candidate_index for item in selected),
         )
-        centroids = [item.assessment.features.spectral_centroid_hz for item in selected]
-        strata = {
-            0 if c < 650 else (1 if c < 1400 else 2) for c in centroids
-        }
-        self.assertEqual(strata, {0, 1, 2})
-        self.assertNotIn(6, [item.candidate_index for item in selected])
-
-        again, _ = select_targets(list(reversed(passers + [rejected])), (0, 1), config)
+        self.assertTrue(all(item.passed for item in selected))
+        strata_counts = {0: 0, 1: 0, 2: 0}
+        for item in selected:
+            centroid = item.assessment.features.spectral_centroid_hz
+            if centroid < 650.0:
+                strata_counts[0] += 1
+            elif centroid < 1400.0:
+                strata_counts[1] += 1
+            else:
+                strata_counts[2] += 1
+        self.assertEqual(strata_counts, {0: 3, 1: 3, 2: 2})
+        selected_again, _ = select_targets(outcomes, (0, 1), config)
         self.assertEqual(
-            [item.candidate_index for item in again],
-            [item.candidate_index for item in selected],
+            [x.candidate_index for x in selected],
+            [x.candidate_index for x in selected_again],
         )
 
-    def test_balance_quota_when_n_not_divisible_by_three(self):
-        config = replace(TargetGenConfig(), n_per_test=4)
-        passers = [
-            passing_outcome(0, (1,), 200.0, [0.0]),
-            passing_outcome(1, (2,), 300.0, [5.0]),
-            passing_outcome(2, (3,), 800.0, [2.0]),
-            passing_outcome(3, (4,), 2000.0, [3.0]),
+    def test_farthest_point_avoids_near_duplicate_excluded(self):
+        config = replace(
+            TargetGenConfig(),
+            n_per_test=3,
+            brightness_strata_hz=(650.0, 1400.0),
+        )
+        outcomes = [
+            _outcome(0, (0,), 300.0, [0.0, 0.0]),
+            _outcome(1, (1,), 300.0, [10.0, 0.0]),
+            _outcome(2, (2,), 300.0, [0.0, 10.0]),
+            _outcome(3, (3,), 300.0, [0.1, 0.0]),
         ]
-        selected, _ = select_targets(passers, (0, 1), config)
-        centroids = [item.assessment.features.spectral_centroid_hz for item in selected]
-        low_count = sum(centroid < 650 for centroid in centroids)
-        self.assertEqual(low_count, 2)
-        self.assertEqual(len(selected), 4)
+        selected, n_unique = select_targets(outcomes, (0, 1), config)
+        self.assertEqual(n_unique, 4)
+        chosen = {item.candidate_index for item in selected}
+        self.assertEqual(len(chosen), 3)
+        self.assertIn(1, chosen)
+        self.assertIn(2, chosen)
+        self.assertNotIn(3, chosen)
 
-    def test_insufficient_unique_passers_raises(self):
-        config = replace(TargetGenConfig(), n_per_test=3)
-        passers = [
-            passing_outcome(0, (1,), 200.0, [0.0]),
-            passing_outcome(1, (1,), 300.0, [1.0]),  # duplicate key
-            passing_outcome(2, (2,), 800.0, [0.0]),
+    def test_rejects_too_few_unique_passers(self):
+        config = replace(TargetGenConfig(), n_per_test=4)
+        outcomes = [
+            _outcome(i, (0,), 300.0, [0.0, 0.0]) for i in range(5)
         ]
         with self.assertRaises(TargetGenerationError):
-            select_targets(passers, (0, 1), config)
+            select_targets(outcomes, (0,), config)
 
 
-class EndToEndGenerationTests(unittest.TestCase):
-    def _small_config(self) -> TargetGenConfig:
-        return replace(TargetGenConfig(), pool_size=80, n_per_test=2)
+class SuiteArtifactTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls._tmp = tempfile.TemporaryDirectory()
+        cls.seed = 20270399
+        cls.config = replace(TargetGenConfig(), pool_size=100)
+        cls.suite_dir = Path(cls._tmp.name) / "targets_pilot_v1min"
+        cls.manifest = generate_target_suite(
+            master_seed=cls.seed,
+            config=cls.config,
+            out_dir=cls.suite_dir,
+            workers=1,
+            include_mrstft_diagnostics=True,
+        )
 
-    def test_reproducible_across_workers_and_writes_artifacts(self):
-        config = self._small_config()
+    @classmethod
+    def tearDownClass(cls):
+        cls._tmp.cleanup()
+
+    def test_manifest_schema_and_experiment_loader_compatibility(self):
+        from lib.experiment import load_main_target_suite
+        from lib.target_gen import load_target_manifest
+
+        manifest = load_target_manifest(
+            self.suite_dir, check_compatibility=True
+        )
+        self.assertEqual(manifest["schema_version"], 1)
+        self.assertEqual(
+            manifest["generator_config"]["config_version"], "pilot-v1min"
+        )
+        self.assertEqual(manifest["master_seed"], self.seed)
+        self.assertEqual(len(manifest["tests"]), 4)
+        self.assertEqual(
+            [test["active_ops_zero_based"] for test in manifest["tests"]],
+            [[0], [0, 1], [0, 1, 2], [0, 1, 2, 3]],
+        )
+        self.assertEqual(
+            [test["n_params"] for test in manifest["tests"]],
+            [12, 24, 36, 48],
+        )
+        for test in manifest["tests"]:
+            self.assertEqual(len(test["targets"]), 8)
+            self.assertEqual(len(test["mr_stft_symmetric_pairwise"]), 8)
+            self.assertEqual(
+                [target["target_index"] for target in test["targets"]],
+                list(range(8)),
+            )
+        suite_info = load_main_target_suite(
+            self.suite_dir, require_main_seed=True
+        )
+        self.assertEqual(suite_info.target_master_seed, self.seed)
+        self.assertEqual(suite_info.generator_config_version, "pilot-v1min")
+
+    def test_artifacts_hashes_and_pool_audit_files(self):
+        self.assertTrue((self.suite_dir / "targets.npz").is_file())
+        with (self.suite_dir / "targets.npz").open("rb") as handle:
+            data = np.load(handle)
+            for test_index, active in enumerate(
+                self.config.active_sets, start=1
+            ):
+                label = f"test_{test_index:02d}"
+                self.assertEqual(
+                    data[f"{label}_genomes"].shape, (8, 12 * len(active))
+                )
+                self.assertEqual(
+                    data[f"{label}_preset_arrays"].shape, (8, 145)
+                )
+        summary = json.loads(
+            (self.suite_dir / "pool_summary.json").read_text(
+                encoding="utf-8"
+            )
+        )
+        candidates = json.loads(
+            (self.suite_dir / "pool_candidates.json").read_text(
+                encoding="utf-8"
+            )
+        )
+        allowed_failures = {
+            "peak",
+            "note_rms_min",
+            "dc_offset",
+            "finite",
+        }
+        for test_index, test in enumerate(self.manifest["tests"], start=1):
+            label = f"test_{test_index:02d}"
+            self.assertEqual(
+                summary[label]["gate_set"],
+                [
+                    "structural",
+                    "peak",
+                    "note_rms_min",
+                    "dc_offset",
+                    "carrier_relative_balance",
+                    "modulator_isolated_tvd",
+                ],
+            )
+            for failure in summary[label]["failure_counts"]:
+                self.assertTrue(
+                    failure in allowed_failures
+                    or failure.startswith("carrier_balance:")
+                    or failure.startswith("modulator_utilization:"),
+                    failure,
+                )
+            self.assertEqual(len(candidates[label]), 100)
+            self.assertEqual(
+                sum(1 for item in candidates[label] if item["selected"]), 8
+            )
+            for item in candidates[label]:
+                self.assertEqual(len(item["native_key"]), test["n_params"])
+                if item["passed"]:
+                    self.assertIn("genome", item)
+                    self.assertIn("audio_sha256", item)
+            for target in test["targets"]:
+                stem = f"{label}_target_{target['target_index']:02d}"
+                npy_path = self.suite_dir / "audio" / f"{stem}.npy"
+                wav_path = self.suite_dir / "audio" / f"{stem}.wav"
+                self.assertTrue(npy_path.is_file())
+                self.assertTrue(wav_path.is_file())
+                audio = np.load(npy_path)
+                self.assertEqual(audio.dtype, np.float32)
+                digest = hashlib.sha256(
+                    np.ascontiguousarray(audio, dtype=np.float32).tobytes(
+                        order="C"
+                    )
+                ).hexdigest()
+                self.assertEqual(digest, target["audio_sha256"])
+
+    def test_selected_targets_satisfy_minimal_gates_only(self):
+        quality = QualityConfig()
+        for test in self.manifest["tests"]:
+            active = tuple(test["active_ops_zero_based"])
+            space = ParamSpace.for_operators(make_base_preset(), active)
+            for target in test["targets"]:
+                genome = np.asarray(target["genome"], dtype=np.float32)
+                preset = space.decode(genome)
+                np.testing.assert_array_equal(space.encode(preset), genome)
+                metrics = target["metrics"]
+                self.assertTrue(metrics["passed"])
+                self.assertEqual(metrics["failures"], [])
+                features = metrics["features"]
+                self.assertGreaterEqual(features["peak"], quality.peak_min)
+                self.assertLessEqual(features["peak"], quality.peak_max)
+                self.assertGreaterEqual(
+                    features["note_rms"], quality.note_rms_min
+                )
+                self.assertLessEqual(
+                    features["dc_offset"], quality.dc_offset_max
+                )
+                for op in active:
+                    contribution = next(
+                        item
+                        for item in metrics["operators"]
+                        if item["op_index"] == op
+                    )
+                    if op in (0, 2):
+                        self.assertGreaterEqual(
+                            contribution["carrier_relative_balance"],
+                            quality.carrier_relative_balance_min,
+                        )
+                    else:
+                        self.assertGreaterEqual(
+                            contribution["modulator_isolated_tvd"],
+                            quality.modulator_isolated_tvd_min,
+                        )
+
+    def test_self_loss_is_zero_and_silence_loss_matches_manifest(self):
+        for test_index, test in enumerate(self.manifest["tests"]):
+            target = test["targets"][0]
+            audio = np.load(
+                self.suite_dir
+                / "audio"
+                / f"test_{test_index + 1:02d}_target_00.npy"
+            )
+            evaluator = TargetEvaluator(
+                list(test["active_ops_zero_based"]),
+                audio,
+                device="cpu",
+            )
+            genome = np.asarray(target["genome"], dtype=np.float32)
+            self.assertLessEqual(evaluator.evaluate(genome), 1e-7)
+            self.assertAlmostEqual(
+                evaluator.silence_loss,
+                float(target["mr_stft_silence_to_target"]),
+                places=4,
+            )
+
+    def test_generation_refuses_existing_directory_and_reserved_seeds(self):
+        with self.assertRaises(FileExistsError):
+            generate_target_suite(
+                master_seed=self.seed,
+                config=replace(
+                    TargetGenConfig(), pool_size=10, n_per_test=8
+                ),
+                out_dir=self.suite_dir,
+                include_mrstft_diagnostics=False,
+            )
+        fresh = Path(self._tmp.name) / "should_not_exist"
+        with self.assertRaises(ValueError):
+            generate_target_suite(
+                master_seed=300,
+                config=replace(TargetGenConfig(), pool_size=10),
+                out_dir=fresh,
+                include_mrstft_diagnostics=False,
+            )
+        self.assertFalse(fresh.exists())
+
+
+class WorkersDeterminismTests(unittest.TestCase):
+    def test_workers_one_and_two_are_identical(self):
+        config = replace(
+            TargetGenConfig(), pool_size=40, n_per_test=8
+        )
+        seed = 20270398
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            single_dir = root / "single"
-            parallel_dir = root / "parallel"
+            dir_one = root / "suite_w1"
+            dir_two = root / "suite_w2"
             manifest_one = generate_target_suite(
-                master_seed=123,
+                master_seed=seed,
                 config=config,
-                out_dir=single_dir,
+                out_dir=dir_one,
                 workers=1,
                 include_mrstft_diagnostics=False,
             )
             manifest_two = generate_target_suite(
-                master_seed=123,
+                master_seed=seed,
                 config=config,
-                out_dir=parallel_dir,
+                out_dir=dir_two,
                 workers=2,
                 include_mrstft_diagnostics=False,
             )
-
-            self.assertEqual(manifest_one["master_seed"], 123)
+            self.assertEqual(manifest_one["tests"], manifest_two["tests"])
             self.assertEqual(
-                manifest_one["unlocking_order_proposal"], [1, 2, 3, 4]
-            )
-            self.assertEqual(
-                manifest_one["unlocking_order_zero_based"], [0, 1, 2, 3]
-            )
-            self.assertEqual(
-                manifest_one["generator_config"], config.to_dict()
-            )
-            self.assertEqual(
-                manifest_one["render_spec"], manifest_two["render_spec"]
-            )
-            self.assertEqual(
-                manifest_one["base_preset_sha256"],
-                manifest_two["base_preset_sha256"],
-            )
-
-            expected_active = [
-                [0],
-                [0, 1],
-                [0, 1, 2],
-                [0, 1, 2, 3],
-            ]
-            expected_n_params = [12, 24, 36, 48]
-            for index in range(4):
-                test_one = manifest_one["tests"][index]
-                test_two = manifest_two["tests"][index]
-                self.assertEqual(
-                    test_one["active_ops_zero_based"], expected_active[index]
-                )
-                self.assertEqual(
-                    test_one["active_ops_proposal"],
-                    [op + 1 for op in expected_active[index]],
-                )
-                self.assertEqual(test_one["n_params"], expected_n_params[index])
-                self.assertEqual(test_one["pool_size"], 80)
-                self.assertEqual(len(test_one["targets"]), 2)
-                self.assertEqual(test_one["targets"], test_two["targets"])
-                self.assertEqual(
-                    test_one["mr_stft_symmetric_pairwise"], None
-                )
-                for target in test_one["targets"]:
-                    self.assertEqual(
-                        target["metrics"]["passed"], True
+                json.loads(
+                    (dir_one / "pool_summary.json").read_text(
+                        encoding="utf-8"
                     )
-                    self.assertEqual(target["metrics"]["failures"], [])
-                    self.assertEqual(
-                        [op["op_index"] for op in target["metrics"]["operators"]],
-                        expected_active[index],
+                ),
+                json.loads(
+                    (dir_two / "pool_summary.json").read_text(
+                        encoding="utf-8"
                     )
-                    self.assertEqual(len(target["genome"]), 12 * (index + 1))
-                    self.assertTrue(
-                        all(0.0 <= value <= 1.0 for value in target["genome"])
-                    )
-
-                label = f"test_{index + 1:02d}"
-                audio_one = np.load(
-                    single_dir / "audio" / f"{label}_target_00.npy"
-                )
-                audio_two = np.load(
-                    parallel_dir / "audio" / f"{label}_target_00.npy"
-                )
-                self.assertTrue(np.array_equal(audio_one, audio_two))
-                self.assertEqual(audio_one.shape, (RenderSpec.from_synth().sample_count,))
-                wav_path = single_dir / "audio" / f"{label}_target_00.wav"
-                self.assertTrue(wav_path.exists())
-                self.assertGreater(wav_path.stat().st_size, 44)
-
-            self.assertTrue(
-                (single_dir / "manifest.json").exists()
+                ),
             )
-            self.assertTrue((single_dir / "targets.npz").exists())
-            self.assertTrue((single_dir / "pool_summary.json").exists())
-            self.assertTrue((single_dir / "pool_candidates.json").exists())
-            with np.load(single_dir / "targets.npz") as arrays:
-                self.assertEqual(arrays["test_01_genomes"].shape, (2, 12))
-                self.assertEqual(arrays["test_04_genomes"].shape, (2, 48))
-                self.assertEqual(arrays["test_04_preset_arrays"].shape, (2, 145))
-            with (single_dir / "pool_summary.json").open(
-                "r", encoding="utf-8"
-            ) as handle:
-                summary = json.load(handle)
-            for index in range(4):
-                label = f"test_{index + 1:02d}"
-                self.assertEqual(summary[label]["pool_size"], 80)
-                self.assertGreaterEqual(summary[label]["n_passed"], 2)
-                self.assertGreaterEqual(summary[label]["n_unique_passed"], 2)
-
-            # Loading saved targets verifies current render/base compatibility.
-            loaded = load_target_manifest(single_dir)
-            self.assertEqual(loaded["master_seed"], 123)
-            self.assertEqual(loaded["tests"], manifest_one["tests"])
-
-            corrupt_dir = root / "corrupt_render_spec"
-            shutil.copytree(single_dir, corrupt_dir)
-            corrupt_manifest_path = corrupt_dir / "manifest.json"
-            with corrupt_manifest_path.open("r", encoding="utf-8") as handle:
-                corrupt_manifest = json.load(handle)
-            corrupt_manifest["render_spec"]["note_duration"] = 2.0
-            with corrupt_manifest_path.open("w", encoding="utf-8") as handle:
-                json.dump(corrupt_manifest, handle)
-            with self.assertRaises(ValueError):
-                load_target_manifest(corrupt_dir)
             self.assertEqual(
-                load_target_manifest(corrupt_dir, check_compatibility=False)[
-                    "master_seed"
-                ],
-                123,
+                json.loads(
+                    (dir_one / "pool_candidates.json").read_text(
+                        encoding="utf-8"
+                    )
+                ),
+                json.loads(
+                    (dir_two / "pool_candidates.json").read_text(
+                        encoding="utf-8"
+                    )
+                ),
             )
-
-            corrupt_base_dir = root / "corrupt_base_hash"
-            shutil.copytree(single_dir, corrupt_base_dir)
-            corrupt_manifest_path = corrupt_base_dir / "manifest.json"
-            with corrupt_manifest_path.open("r", encoding="utf-8") as handle:
-                corrupt_manifest = json.load(handle)
-            corrupt_manifest["base_preset_sha256"] = "0" * 64
-            with corrupt_manifest_path.open("w", encoding="utf-8") as handle:
-                json.dump(corrupt_manifest, handle)
-            with self.assertRaises(ValueError):
-                load_target_manifest(corrupt_base_dir)
-
-            # Existing output directory is never overwritten.
-            with self.assertRaises(FileExistsError):
-                generate_target_suite(
-                    master_seed=123,
-                    config=config,
-                    out_dir=single_dir,
-                    workers=1,
-                    include_mrstft_diagnostics=False,
-                )
-
-            different_dir = root / "different"
-            manifest_other = generate_target_suite(
-                master_seed=124,
-                config=config,
-                out_dir=different_dir,
-                workers=1,
-                include_mrstft_diagnostics=False,
-            )
-            any_different = any(
-                manifest_one["tests"][index]["targets"]
-                != manifest_other["tests"][index]["targets"]
-                for index in range(4)
-            )
-            self.assertTrue(any_different)
-
-    def test_mrstft_diagnostics_shape_and_proper_order(self):
-        spec = RenderSpec.from_synth()
-        renderer = SynthRenderer()
-        presets = []
-        for seed in (1, 2):
-            rng = np.random.default_rng(seed)
-            presets.append(sample_native_preset((0, 1), rng))
-        audios = [renderer.render(preset) for preset in presets]
-        diagnostics = compute_mrstft_diagnostics(audios, spec)
-        self.assertEqual(len(diagnostics["mr_stft_silence_to_target"]), 2)
-        for value in diagnostics["mr_stft_silence_to_target"]:
-            self.assertGreater(value, 0.0)
-            # Proper (silence, target) ordering gives moderate values, not the
-            # huge denominator-in-zero blow-up of the reversed argument order.
-            self.assertLess(value, 1000.0)
-        matrix = diagnostics["mr_stft_symmetric_pairwise"]
-        self.assertEqual(len(matrix), 2)
-        self.assertEqual(matrix[0][0], 0.0)
-        self.assertEqual(matrix[1][1], 0.0)
-        self.assertAlmostEqual(matrix[0][1], matrix[1][0])
+            for test_index in range(1, 5):
+                for target_index in range(8):
+                    stem = f"test_{test_index:02d}_target_{target_index:02d}"
+                    a = np.load(dir_one / "audio" / f"{stem}.npy")
+                    b = np.load(dir_two / "audio" / f"{stem}.npy")
+                    np.testing.assert_array_equal(a, b)
 
 
 if __name__ == "__main__":

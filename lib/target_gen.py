@@ -1,10 +1,17 @@
-"""Deterministic target-preset generation for the operator-unlocking study.
+"""Deterministic v1min target-preset generation for the operator-unlocking study.
 
-Pipeline per test: sample native parameter candidates from a role-based prior,
-decode through ``ParamSpace``, reject candidates failing audio/causal-
-utilization gates, then deterministically select diverse targets from a fixed
-candidate pool. Main targets must be generated once from a frozen config and
-seed; pilot runs must use separate seeds and output directories.
+The generator keeps the frozen v1 role-based native priors and v1 diversity
+selection pipeline, but applies the core-only v1min gate stack:
+
+* structural output-level legality,
+* peak 0.12-0.95,
+* held-note RMS >= 0.02 (no upper bound),
+* DC offset <= 0.005,
+* relative active-carrier balance >= 0.30,
+* isolated-stack modulator spectral TVD >= 0.08.
+
+Main targets must be generated once from a frozen config and seed into a fresh
+output directory; pilot runs must use separate non-main seeds and directories.
 """
 
 from __future__ import annotations
@@ -14,6 +21,7 @@ from collections.abc import Iterable, Mapping
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
+import hashlib
 import json
 import math
 import os
@@ -24,21 +32,19 @@ from typing import Any
 import wave
 
 import numpy as np
-from dexed import Preset
+from dexed import Patch, Preset
 
 from lib.base_preset import base_preset_hash, make_base_preset
 from lib.param_space import ParamSpace
 from lib.target_quality import (
-    CANDIDATE_OPERATORS,
-    MODULATORS,
     AudioFeatures,
     CandidateAssessment,
+    MODULATORS,
     QualityConfig,
     RenderSpec,
     SynthRenderer,
     assess_preset,
     magnitude_frames,
-    operator_role,
     validate_active_set,
 )
 
@@ -49,9 +55,17 @@ DESCRIPTOR_TIME_WINDOWS = 10
 N_STRATA = 3
 FEATURE_QUANTILES = (10.0, 50.0, 90.0)
 
+RESERVED_CALIBRATION_AND_V1_MAIN_SEEDS = (300, 666, 700, 999, 20270101)
+RESERVED_PILOT_SEEDS = (20270311, 20270312, 20270313, 20270314)
+
 
 class TargetGenerationError(RuntimeError):
     """Raised when a pool cannot supply the requested diverse valid targets."""
+
+
+# ---------------------------------------------------------------------------
+# Frozen v1 role-based prior representation and sampling
+# ---------------------------------------------------------------------------
 
 
 @dataclass(frozen=True)
@@ -202,16 +216,9 @@ def _validate_envelope_range(name: str, env: EnvelopeRange) -> None:
 
 
 @dataclass(frozen=True)
-class TargetGenConfig:
-    """Frozen pilot configuration; update version when changing for main runs."""
+class TargetPriorConfig:
+    """Frozen v1 role-based native-parameter prior."""
 
-    config_version: str = "pilot-v1"
-    unlocking_order_zero_based: tuple[int, ...] = CANDIDATE_OPERATORS
-    pool_size: int = 1000
-    n_per_test: int = 8
-    quality: QualityConfig = field(default_factory=QualityConfig)
-
-    # Role-based priors: sample operators only by role, never by test index.
     carrier_pitch_ratios: tuple[tuple[int, int, float], ...] = (
         (0, 0, 1.0),
         (1, 0, 3.0),
@@ -226,7 +233,6 @@ class TargetGenConfig:
     carrier_output_level: tuple[int, int] = (78, 99)
     carrier_attack_rate: tuple[int, int] = (68, 95)
     carrier_release_rate: tuple[int, int] = (62, 96)
-
     modulator_modes: tuple[ModulatorMode, ...] = field(
         default_factory=_default_modulator_modes
     )
@@ -234,110 +240,70 @@ class TargetGenConfig:
     modulator_release_rate: tuple[int, int] = (65, 96)
     detune_range: tuple[int, int] = (0, 14)
 
-    # Selection strata: brightness when a modulator is active, fundamental
-    # register when the active set has carriers only (e.g. the 12-param test).
-    brightness_strata_hz: tuple[float, float] = (650.0, 1400.0)
-    register_strata_hz: tuple[float, float] = (320.0, 520.0)
-
     def __post_init__(self) -> None:
-        if not isinstance(self.config_version, str) or not self.config_version:
-            raise ValueError("config_version must be a non-empty string")
-        if isinstance(self.pool_size, (bool, np.bool_)) or not isinstance(
-            self.pool_size, (int, np.integer)
-        ) or self.pool_size <= 0:
-            raise ValueError("pool_size must be a positive integer")
-        if isinstance(self.n_per_test, (bool, np.bool_)) or not isinstance(
-            self.n_per_test, (int, np.integer)
-        ) or self.n_per_test <= 0:
-            raise ValueError("n_per_test must be a positive integer")
-        if self.n_per_test > self.pool_size:
-            raise ValueError("n_per_test must not exceed pool_size")
-
-        order = tuple(self.unlocking_order_zero_based)
-        if len(order) != len(CANDIDATE_OPERATORS) or set(order) != set(
-            CANDIDATE_OPERATORS
-        ):
-            raise ValueError(
-                "unlocking_order_zero_based must be a permutation of "
-                f"{CANDIDATE_OPERATORS}, got {order!r}"
-            )
-        for count in range(1, len(order) + 1):
-            validate_active_set(order[:count])
-
         if not self.carrier_pitch_ratios:
             raise ValueError("carrier_pitch_ratios must not be empty")
         for pair in self.carrier_pitch_ratios:
             if len(pair) != 3:
-                raise ValueError("carrier pitch entries must be (coarse, fine, weight)")
+                raise ValueError(
+                    "carrier pitch entries must be (coarse, fine, weight)"
+                )
             _validate_ratio_pair("carrier_pitch_ratios", (pair[0], pair[1]))
             if (
                 not np.isfinite(pair[2])
                 or isinstance(pair[2], (bool, np.bool_))
                 or pair[2] <= 0
             ):
-                raise ValueError("carrier pitch weights must be finite and positive")
-
+                raise ValueError(
+                    "carrier pitch weights must be finite and positive"
+                )
         if not self.carrier_envelopes:
             raise ValueError("carrier_envelopes must not be empty")
         for weight, env in self.carrier_envelopes:
             if not np.isfinite(weight) or weight <= 0:
-                raise ValueError("carrier envelope weights must be finite and positive")
+                raise ValueError(
+                    "carrier envelope weights must be finite and positive"
+                )
             _validate_envelope_range("carrier_envelopes", env)
-
         _validate_range("carrier_output_level", self.carrier_output_level)
         _validate_range("carrier_attack_rate", self.carrier_attack_rate)
         _validate_range("carrier_release_rate", self.carrier_release_rate)
         _validate_range("modulator_attack_rate", self.modulator_attack_rate)
         _validate_range("modulator_release_rate", self.modulator_release_rate)
         _validate_range("detune_range", self.detune_range, high=14)
-
         if not self.modulator_modes:
             raise ValueError("modulator_modes must not be empty")
         for mode in self.modulator_modes:
             if not mode.name or not np.isfinite(mode.weight) or mode.weight <= 0:
                 raise ValueError("modulator modes need a name and positive weight")
             if not mode.simple_ratios:
-                raise ValueError(f"modulator mode {mode.name!r} needs simple_ratios")
+                raise ValueError(
+                    f"modulator mode {mode.name!r} needs simple_ratios"
+                )
             for pair in mode.simple_ratios:
                 _validate_ratio_pair(f"{mode.name}.simple_ratios", pair)
             for pair in mode.color_ratios:
                 _validate_ratio_pair(f"{mode.name}.color_ratios", pair)
             if not 0.0 <= mode.color_probability <= 1.0:
-                raise ValueError(f"modulator mode {mode.name!r}: invalid color_probability")
+                raise ValueError(
+                    f"modulator mode {mode.name!r}: invalid color_probability"
+                )
             if mode.color_probability > 0.0 and not mode.color_ratios:
                 raise ValueError(
-                    f"modulator mode {mode.name!r}: color_ratios required when "
-                    "color_probability > 0"
+                    f"modulator mode {mode.name!r}: color_ratios required "
+                    "when color_probability > 0"
                 )
             _validate_range(f"{mode.name}.output_level", mode.output_level)
             _validate_envelope_range(f"{mode.name}.envelope", mode.envelope)
-
-        for name in ("brightness_strata_hz", "register_strata_hz"):
-            thresholds = getattr(self, name)
-            if len(thresholds) != 2 or not all(
-                np.isfinite(t) and t > 0 for t in thresholds
-            ):
-                raise ValueError(f"{name} must contain two positive finite thresholds")
-            if not thresholds[0] < thresholds[1]:
-                raise ValueError(f"{name} must be strictly increasing")
-
-    @property
-    def active_sets(self) -> tuple[tuple[int, ...], ...]:
-        """Active zero-based operator sets for each unlocking prefix."""
-        order = tuple(self.unlocking_order_zero_based)
-        return tuple(order[:i] for i in range(1, len(order) + 1))
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
 
     @classmethod
-    def from_dict(cls, data: Mapping[str, Any]) -> "TargetGenConfig":
+    def from_dict(cls, data: Mapping[str, Any]) -> "TargetPriorConfig":
         if not isinstance(data, Mapping):
-            raise ValueError("config must be a JSON object/mapping")
-        values: dict[str, Any] = dict(data)
-
-        if "quality" in values and isinstance(values["quality"], Mapping):
-            values["quality"] = QualityConfig(**values["quality"])
+            raise ValueError("prior config must be a JSON object/mapping")
+        values = dict(data)
 
         def build_envelope(obj: Any) -> EnvelopeRange:
             if isinstance(obj, EnvelopeRange):
@@ -352,7 +318,9 @@ class TargetGenConfig:
             envelopes = []
             for item in values["carrier_envelopes"]:
                 if isinstance(item, EnvelopeRange):
-                    raise ValueError("carrier_envelopes entries must be (weight, range)")
+                    raise ValueError(
+                        "carrier_envelopes entries must be (weight, range)"
+                    )
                 weight, env = item
                 envelopes.append((float(weight), build_envelope(env)))
             values["carrier_envelopes"] = tuple(envelopes)
@@ -373,32 +341,168 @@ class TargetGenConfig:
                     raise ValueError(f"invalid modulator mode: {item!r}")
                 mode_values = dict(item)
                 mode_values["simple_ratios"] = tuple(
-                    (int(c), int(f)) for c, f in mode_values["simple_ratios"]
+                    (int(c), int(f))
+                    for c, f in mode_values["simple_ratios"]
                 )
                 mode_values["color_ratios"] = tuple(
-                    (int(c), int(f)) for c, f in mode_values["color_ratios"]
+                    (int(c), int(f))
+                    for c, f in mode_values["color_ratios"]
                 )
-                mode_values["output_level"] = tuple(mode_values["output_level"])
-                mode_values["envelope"] = build_envelope(mode_values["envelope"])
+                mode_values["output_level"] = tuple(
+                    mode_values["output_level"]
+                )
+                mode_values["envelope"] = build_envelope(
+                    mode_values["envelope"]
+                )
                 modes.append(ModulatorMode(**mode_values))
             values["modulator_modes"] = tuple(modes)
 
-        tuple_fields = (
-            "unlocking_order_zero_based",
+        for field_name in (
             "carrier_output_level",
             "carrier_attack_rate",
             "carrier_release_rate",
             "modulator_attack_rate",
             "modulator_release_rate",
             "detune_range",
-            "brightness_strata_hz",
-            "register_strata_hz",
-        )
-        for field_name in tuple_fields:
+        ):
             if field_name in values:
                 values[field_name] = tuple(values[field_name])
-
+        allowed = set(cls.__dataclass_fields__)
+        unknown = set(values) - allowed
+        if unknown:
+            raise ValueError(f"unknown prior config keys: {sorted(unknown)}")
         return cls(**values)
+
+
+# ---------------------------------------------------------------------------
+# Canonical generator configuration
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class TargetGenConfig:
+    """Frozen v1min generator configuration."""
+
+    config_version: str = "pilot-v1min"
+    unlocking_order_zero_based: tuple[int, ...] = (0, 1, 2, 3)
+    pool_size: int = 1000
+    n_per_test: int = 8
+    prior: TargetPriorConfig = field(default_factory=TargetPriorConfig)
+    quality: QualityConfig = field(default_factory=QualityConfig)
+    brightness_strata_hz: tuple[float, float] = (650.0, 1400.0)
+    register_strata_hz: tuple[float, float] = (320.0, 520.0)
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.config_version, str) or not self.config_version:
+            raise ValueError("config_version must be a non-empty string")
+        if not (
+            self.config_version.startswith("pilot-")
+            or self.config_version.startswith("main-")
+        ):
+            raise ValueError(
+                "config_version must start with 'pilot-' or 'main-', got "
+                f"{self.config_version!r}"
+            )
+        order = tuple(int(v) for v in self.unlocking_order_zero_based)
+        if order != (0, 1, 2, 3):
+            raise ValueError(
+                "unlocking_order_zero_based must be (0, 1, 2, 3), got "
+                f"{self.unlocking_order_zero_based!r}"
+            )
+        object.__setattr__(self, "unlocking_order_zero_based", order)
+
+        for name in ("pool_size", "n_per_test"):
+            value = getattr(self, name)
+            if (
+                isinstance(value, (bool, np.bool_))
+                or not isinstance(value, (int, np.integer))
+                or int(value) <= 0
+            ):
+                raise ValueError(f"{name} must be a positive integer")
+            object.__setattr__(self, name, int(value))
+        if self.n_per_test > self.pool_size:
+            raise ValueError("n_per_test must not exceed pool_size")
+
+        if not isinstance(self.prior, TargetPriorConfig):
+            raise ValueError("prior must be a TargetPriorConfig instance")
+        if not isinstance(self.quality, QualityConfig):
+            raise ValueError("quality must be a QualityConfig instance")
+
+        for name in ("brightness_strata_hz", "register_strata_hz"):
+            thresholds = tuple(getattr(self, name))
+            if (
+                len(thresholds) != 2
+                or not all(
+                    not isinstance(t, (bool, np.bool_))
+                    and isinstance(t, (int, float, np.floating))
+                    and math.isfinite(float(t))
+                    and float(t) > 0.0
+                    for t in thresholds
+                )
+                or not (float(thresholds[0]) < float(thresholds[1]))
+            ):
+                raise ValueError(
+                    f"{name} must contain two positive finite increasing thresholds"
+                )
+            object.__setattr__(
+                self, name, (float(thresholds[0]), float(thresholds[1]))
+            )
+
+    @property
+    def active_sets(self) -> tuple[tuple[int, ...], ...]:
+        order = tuple(self.unlocking_order_zero_based)
+        return tuple(order[:i] for i in range(1, len(order) + 1))
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any]) -> "TargetGenConfig":
+        if not isinstance(data, Mapping):
+            raise ValueError("config must be a JSON object/mapping")
+        values = dict(data)
+        if "prior" in values and isinstance(values["prior"], Mapping):
+            values["prior"] = TargetPriorConfig.from_dict(values["prior"])
+        if "quality" in values and isinstance(values["quality"], Mapping):
+            values["quality"] = QualityConfig.from_dict(values["quality"])
+        for name in (
+            "unlocking_order_zero_based",
+            "brightness_strata_hz",
+            "register_strata_hz",
+        ):
+            if name in values and isinstance(values[name], list):
+                values[name] = tuple(values[name])
+        return cls(**values)
+
+
+def validate_seed_for_config(master_seed: int, config_version: str) -> int:
+    if (
+        isinstance(master_seed, (bool, np.bool_))
+        or not isinstance(master_seed, (int, np.integer))
+        or int(master_seed) < 0
+    ):
+        raise ValueError("master_seed must be a non-negative integer")
+    seed = int(master_seed)
+    if not isinstance(config_version, str) or not config_version:
+        raise ValueError("config_version must be a non-empty string")
+    calibration_and_v1 = set(RESERVED_CALIBRATION_AND_V1_MAIN_SEEDS)
+    pilot = set(RESERVED_PILOT_SEEDS)
+    if config_version.startswith("pilot-"):
+        if seed in calibration_and_v1:
+            raise ValueError(
+                f"seed {seed} is reserved for GA calibration/main-v1; "
+                "choose a fresh non-main pilot seed"
+            )
+    elif config_version.startswith("main-"):
+        forbidden = calibration_and_v1 | pilot
+        if seed in forbidden:
+            raise ValueError(
+                f"seed {seed} is reserved (calibration/main-v1/pilot); "
+                "choose a fresh main target seed"
+            )
+    else:
+        raise ValueError("config_version must start with 'pilot-' or 'main-'")
+    return seed
 
 
 def _pick_weighted_index(rng: np.random.Generator, weights: Iterable[float]) -> int:
@@ -407,10 +511,7 @@ def _pick_weighted_index(rng: np.random.Generator, weights: Iterable[float]) -> 
     return int(rng.choice(len(probs), p=probs))
 
 
-def _draw_range(
-    rng: np.random.Generator,
-    inclusive_range: tuple[int, int],
-) -> int:
+def _draw_range(rng: np.random.Generator, inclusive_range: tuple[int, int]) -> int:
     low, high = inclusive_range
     return int(rng.integers(int(low), int(high) + 1))
 
@@ -418,18 +519,18 @@ def _draw_range(
 def sample_native_preset(
     active_ops: Iterable[int],
     rng: np.random.Generator,
-    config: TargetGenConfig | None = None,
+    config: TargetPriorConfig | None = None,
 ) -> Preset:
-    """Sample one candidate Preset from the role-based native prior."""
+    """Sample one candidate Preset from the frozen v1 role-based prior."""
     if config is None:
-        config = TargetGenConfig()
+        config = TargetPriorConfig()
     active = validate_active_set(active_ops)
 
     patch = make_base_preset().to_patch()
     for op in active:
         operator = patch.op[op]
         operator.detune = _draw_range(rng, config.detune_range)
-        role = operator_role(op)
+        role = "carrier" if op in (0, 2) else "modulator"
 
         if role == "carrier":
             envelope_index = _pick_weighted_index(
@@ -481,14 +582,17 @@ def sample_native_preset(
     return patch.to_preset()
 
 
+# ---------------------------------------------------------------------------
+# Diversity descriptor and diagnostics
+# ---------------------------------------------------------------------------
+
+
 def diversity_descriptor(
     audio: np.ndarray,
     spec: RenderSpec,
-    quality_config: QualityConfig | None = None,
+    quality_config: Any | None = None,
 ) -> np.ndarray:
     """Compact log-band spectral + coarse temporal-envelope descriptor."""
-    if quality_config is None:
-        quality_config = QualityConfig()
     x = np.asarray(audio, dtype=np.float64)
     if not np.all(np.isfinite(x)):
         raise ValueError("audio contains non-finite samples")
@@ -496,9 +600,7 @@ def diversity_descriptor(
     mags = magnitude_frames(x, spec, quality_config)
     power = mags**2
     mean_power = np.mean(power, axis=0)
-    freqs = np.fft.rfftfreq(
-        quality_config.stft_fft_size, 1.0 / spec.sample_rate
-    )
+    freqs = np.fft.rfftfreq(2048, 1.0 / spec.sample_rate)
 
     band_edges = np.geomspace(
         DESCRIPTOR_BAND_LOW_HZ,
@@ -523,8 +625,90 @@ def diversity_descriptor(
     return np.concatenate((spectral_part, temporal_part))
 
 
+def compute_mrstft_diagnostics(
+    audios: list[np.ndarray],
+    spec: RenderSpec,
+) -> dict[str, Any]:
+    """Record MRSTFT reference diagnostics for selected targets only."""
+    import auraloss
+    import torch
+
+    loss_fn = auraloss.freq.MultiResolutionSTFTLoss(sample_rate=spec.sample_rate)
+
+    def to_tensor(audio: np.ndarray) -> torch.Tensor:
+        array = np.ascontiguousarray(audio, dtype=np.float32)
+        return torch.from_numpy(array).view(1, 1, -1)
+
+    silence = torch.zeros((1, 1, spec.sample_count), dtype=torch.float32)
+    tensors = [to_tensor(audio) for audio in audios]
+    silence_to_target: list[float] = []
+    pairwise = [[0.0 for _ in audios] for _ in audios]
+    with torch.no_grad():
+        for target in tensors:
+            silence_to_target.append(float(loss_fn(silence, target).item()))
+        for i in range(len(tensors)):
+            for j in range(i + 1, len(tensors)):
+                forward = float(loss_fn(tensors[i], tensors[j]).item())
+                backward = float(loss_fn(tensors[j], tensors[i]).item())
+                symmetric = 0.5 * (forward + backward)
+                pairwise[i][j] = symmetric
+                pairwise[j][i] = symmetric
+    return {
+        "mr_stft_silence_to_target": silence_to_target,
+        "mr_stft_symmetric_pairwise": pairwise,
+    }
+
+
+def load_target_manifest(
+    out_dir: str | os.PathLike[str],
+    *,
+    check_compatibility: bool = True,
+) -> dict[str, Any]:
+    """Load a suite manifest and optionally verify fixed render/base settings."""
+    manifest_path = Path(out_dir) / "manifest.json"
+    with manifest_path.open("r", encoding="utf-8") as handle:
+        manifest = json.load(handle)
+    if manifest.get("schema_version") != 1:
+        raise ValueError(
+            f"unsupported target manifest schema version: "
+            f"{manifest.get('schema_version')!r}"
+        )
+    if check_compatibility:
+        expected_spec = asdict(RenderSpec.from_synth())
+        if manifest.get("render_spec") != expected_spec:
+            raise ValueError(
+                "target suite render settings do not match current Synth "
+                f"constants: manifest={manifest.get('render_spec')!r}, "
+                f"current={expected_spec!r}"
+            )
+        expected_hash = base_preset_hash(make_base_preset())
+        if manifest.get("base_preset_sha256") != expected_hash:
+            raise ValueError(
+                "target suite base preset does not match current "
+                "make_base_preset(); regenerate or revalidate targets"
+            )
+    return manifest
+
+
+# ---------------------------------------------------------------------------
+# Candidate evaluation, v1 selection, summary, and artifact writing
+# ---------------------------------------------------------------------------
+
+
+def _candidate_rng(
+    master_seed: int,
+    active_ops: tuple[int, ...],
+    candidate_index: int,
+) -> np.random.Generator:
+    active_mask = sum(1 << op for op in active_ops)
+    return np.random.default_rng(
+        np.random.SeedSequence(
+            [int(master_seed), int(active_mask), int(candidate_index)]
+        )
+    )
+
+
 def _native_key(preset: Preset, active_ops: tuple[int, ...]) -> tuple[int, ...]:
-    """Exact native integer tuple of the evolvable fields, in gene order."""
     patch = preset.to_patch()
     key: list[int] = []
     for op in active_ops:
@@ -543,39 +727,49 @@ class CandidateOutcome:
     candidate_index: int
     passed: bool
     failures: tuple[str, ...]
-    assessment: CandidateAssessment
+    assessment: CandidateAssessment | None
     genome: np.ndarray | None = None
     descriptor: np.ndarray | None = None
     native_key: tuple[int, ...] | None = None
+    audio_sha256: str | None = None
 
-    def audit_dict(self) -> dict[str, Any]:
-        data = self.assessment.to_dict()
+    def audit_dict(self, *, selected: bool = False) -> dict[str, Any]:
+        if self.assessment is not None:
+            data = self.assessment.to_dict()
+        else:
+            data = {
+                "passed": self.passed,
+                "failures": list(self.failures),
+                "features": None,
+                "operators": [],
+            }
         data["candidate_index"] = int(self.candidate_index)
+        data["selected"] = bool(selected)
+        if self.native_key is not None:
+            data["native_key"] = [int(v) for v in self.native_key]
+        if self.genome is not None:
+            data["genome"] = [
+                float(v) for v in np.asarray(self.genome, dtype=np.float32)
+            ]
+        if self.audio_sha256 is not None:
+            data["audio_sha256"] = self.audio_sha256
         return data
-
-
-def _candidate_rng(
-    master_seed: int,
-    active_ops: tuple[int, ...],
-    candidate_index: int,
-) -> np.random.Generator:
-    active_mask = sum(1 << op for op in active_ops)
-    seed_sequence = np.random.SeedSequence(
-        [int(master_seed), int(active_mask), int(candidate_index)]
-    )
-    return np.random.default_rng(seed_sequence)
 
 
 _WORKER_CONTEXT: dict[str, Any] = {}
 
 
-def _init_worker(active_ops: tuple[int, ...], config: TargetGenConfig) -> None:
+def _init_worker(
+    active_ops: tuple[int, ...],
+    config: TargetGenConfig,
+) -> None:
+    active = validate_active_set(active_ops)
     base = make_base_preset()
-    space = ParamSpace.for_operators(base, active_ops)
+    space = ParamSpace.for_operators(base, active)
     _WORKER_CONTEXT.clear()
     _WORKER_CONTEXT.update(
         {
-            "active_ops": tuple(active_ops),
+            "active_ops": tuple(active),
             "config": config,
             "space": space,
             "renderer": SynthRenderer(),
@@ -584,9 +778,7 @@ def _init_worker(active_ops: tuple[int, ...], config: TargetGenConfig) -> None:
     )
 
 
-def _evaluate_candidate_task(
-    task: tuple[int, int],
-) -> CandidateOutcome:
+def _evaluate_candidate_task(task: tuple[int, int]) -> CandidateOutcome:
     master_seed, candidate_index = task
     context = _WORKER_CONTEXT
     active_ops: tuple[int, ...] = context["active_ops"]
@@ -596,23 +788,29 @@ def _evaluate_candidate_task(
     spec: RenderSpec = context["spec"]
 
     rng = _candidate_rng(master_seed, active_ops, candidate_index)
-    sampled = sample_native_preset(active_ops, rng, config)
+    sampled = sample_native_preset(active_ops, rng, config.prior)
     genome = space.encode(sampled).astype(np.float32, copy=False)
     preset = space.decode(genome)
-    assessment = assess_preset(
-        renderer, preset, active_ops, spec, config.quality
-    )
+    native_key = _native_key(preset, active_ops)
 
+    assessment = assess_preset(renderer, preset, active_ops, spec, config.quality)
     if not assessment.passed:
         return CandidateOutcome(
             candidate_index=candidate_index,
             passed=False,
             failures=assessment.failures,
             assessment=assessment,
+            genome=None,
+            descriptor=None,
+            native_key=native_key,
+            audio_sha256=None,
         )
 
-    audio = renderer.render(preset)
-    descriptor = diversity_descriptor(audio, spec, config.quality)
+    audio = np.asarray(renderer.render(preset), dtype=np.float32)
+    descriptor = diversity_descriptor(np.asarray(audio, dtype=np.float64), spec)
+    audio_sha256 = hashlib.sha256(
+        np.ascontiguousarray(audio, dtype=np.float32).tobytes(order="C")
+    ).hexdigest()
     return CandidateOutcome(
         candidate_index=candidate_index,
         passed=True,
@@ -620,25 +818,27 @@ def _evaluate_candidate_task(
         assessment=assessment,
         genome=genome,
         descriptor=descriptor,
-        native_key=_native_key(preset, active_ops),
+        native_key=native_key,
+        audio_sha256=audio_sha256,
     )
 
 
-def _evaluate_pool(
+def evaluate_pool(
     master_seed: int,
-    active_ops: tuple[int, ...],
+    active_ops: Iterable[int],
     config: TargetGenConfig,
     workers: int,
 ) -> list[CandidateOutcome]:
-    tasks = [(master_seed, index) for index in range(config.pool_size)]
-    if workers <= 1:
-        _init_worker(active_ops, config)
+    tasks = [(int(master_seed), index) for index in range(config.pool_size)]
+    active = tuple(validate_active_set(active_ops))
+    if int(workers) <= 1:
+        _init_worker(active, config)
         outcomes = [_evaluate_candidate_task(task) for task in tasks]
     else:
         with ProcessPoolExecutor(
-            max_workers=min(workers, config.pool_size),
+            max_workers=min(int(workers), config.pool_size),
             initializer=_init_worker,
-            initargs=(active_ops, config),
+            initargs=(active, config),
         ) as executor:
             outcomes = list(
                 executor.map(_evaluate_candidate_task, tasks, chunksize=8)
@@ -657,7 +857,7 @@ def brightness_stratum(
         low, high = config.brightness_strata_hz
     else:
         low, high = config.register_strata_hz
-    value = features.spectral_centroid_hz
+    value = float(features.spectral_centroid_hz)
     if value < low:
         return 0
     if value < high:
@@ -700,13 +900,12 @@ def select_targets(
     active_ops: Iterable[int],
     config: TargetGenConfig,
 ) -> tuple[list[CandidateOutcome], int]:
-    """Deduplicate passers and select targets with balanced diversity strata."""
+    """Deduplicate passers and select v1-style stratified diverse targets."""
     active = validate_active_set(active_ops)
     passed = sorted(
         (item for item in outcomes if item.passed),
         key=lambda item: item.candidate_index,
     )
-
     unique: list[CandidateOutcome] = []
     seen_keys: set[tuple[int, ...]] = set()
     for item in passed:
@@ -714,6 +913,7 @@ def select_targets(
             item.genome is None
             or item.descriptor is None
             or item.native_key is None
+            or item.assessment is None
             or item.assessment.features is None
         ):
             raise TargetGenerationError(
@@ -745,12 +945,13 @@ def select_targets(
         for item in unique
     ]
     base, remainder = divmod(config.n_per_test, N_STRATA)
-    quotas = [base + (1 if stratum < remainder else 0) for stratum in range(N_STRATA)]
+    quotas = [
+        base + (1 if stratum < remainder else 0) for stratum in range(N_STRATA)
+    ]
     remaining_quota = list(quotas)
 
     selected: list[int] = []
     selected_set: set[int] = set()
-
     while len(selected) < config.n_per_test:
         progressed = False
         for stratum in range(N_STRATA):
@@ -789,44 +990,69 @@ def select_targets(
     return selected_outcomes, n_unique
 
 
-def _quantiles(values: list[float]) -> dict[str, float]:
-    if not values:
+def _quantiles(values: Iterable[Any]) -> dict[str, float]:
+    vals: list[float] = []
+    for value in values:
+        if value is None:
+            continue
+        try:
+            number = float(value)
+        except (TypeError, ValueError):
+            continue
+        if math.isfinite(number):
+            vals.append(number)
+    if not vals:
         return {}
-    array = np.asarray(values, dtype=np.float64)
+    array = np.asarray(vals, dtype=np.float64)
     return {
         f"p{int(q):02d}": float(np.percentile(array, q))
         for q in FEATURE_QUANTILES
     }
 
 
-def summarize_pool(outcomes: list[CandidateOutcome]) -> dict[str, Any]:
+def summarize_pool(
+    outcomes: list[CandidateOutcome],
+    selected: list[CandidateOutcome],
+    config: TargetGenConfig,
+    n_unique: int,
+) -> dict[str, Any]:
     failure_counts = Counter(
         failure for item in outcomes for failure in item.failures
     )
     combo_counts = Counter(
-        tuple(sorted(item.failures)) for item in outcomes if not item.passed
+        tuple(sorted(item.failures))
+        for item in outcomes
+        if not item.passed
     )
     feature_names = tuple(AudioFeatures.__dataclass_fields__)
 
     def feature_quantiles(items: list[CandidateOutcome]) -> dict[str, Any]:
-        result: dict[str, Any] = {}
-        with_features = [
-            item.assessment.features
+        rows = [
+            item.assessment.features.to_dict()
             for item in items
-            if item.assessment.features is not None
+            if item.assessment is not None
+            and item.assessment.features is not None
         ]
-        for name in feature_names:
-            result[name] = _quantiles(
-                [float(getattr(features, name)) for features in with_features]
-            )
-        return result
+        return {
+            name: _quantiles(row.get(name) for row in rows)
+            for name in feature_names
+        }
 
     return {
+        "gate_set": [
+            "structural",
+            "peak",
+            "note_rms_min",
+            "dc_offset",
+            "carrier_relative_balance",
+            "modulator_isolated_tvd",
+        ],
         "pool_size": len(outcomes),
         "n_passed": sum(1 for item in outcomes if item.passed),
+        "n_unique_passed": int(n_unique),
         "failure_counts": dict(sorted(failure_counts.items())),
         "failure_combinations": {
-            " | ".join(combo): count
+            " | ".join(combo): int(count)
             for combo, count in sorted(
                 combo_counts.items(), key=lambda pair: (-pair[1], pair[0])
             )
@@ -835,82 +1061,9 @@ def summarize_pool(outcomes: list[CandidateOutcome]) -> dict[str, Any]:
         "passing_candidate_feature_quantiles": feature_quantiles(
             [item for item in outcomes if item.passed]
         ),
+        "selected_target_feature_quantiles": feature_quantiles(selected),
+        "pool_size_config": int(config.pool_size),
     }
-
-
-def compute_mrstft_diagnostics(
-    audios: list[np.ndarray],
-    spec: RenderSpec,
-) -> dict[str, Any]:
-    """Record MRSTFT reference diagnostics for selected targets only.
-
-    Uses the proper ``(candidate, target)`` argument order verified for
-    auraloss 0.4.0, where spectral convergence is normalized by the second
-    argument.
-    """
-    import auraloss
-    import torch
-
-    loss_fn = auraloss.freq.MultiResolutionSTFTLoss(sample_rate=spec.sample_rate)
-
-    def to_tensor(audio: np.ndarray) -> torch.Tensor:
-        array = np.ascontiguousarray(audio, dtype=np.float32)
-        return torch.from_numpy(array).view(1, 1, -1)
-
-    silence = torch.zeros((1, 1, spec.sample_count), dtype=torch.float32)
-    tensors = [to_tensor(audio) for audio in audios]
-    silence_to_target: list[float] = []
-    pairwise = [[0.0 for _ in audios] for _ in audios]
-    with torch.no_grad():
-        for target in tensors:
-            silence_to_target.append(float(loss_fn(silence, target).item()))
-        for i in range(len(tensors)):
-            for j in range(i + 1, len(tensors)):
-                forward = float(loss_fn(tensors[i], tensors[j]).item())
-                backward = float(loss_fn(tensors[j], tensors[i]).item())
-                symmetric = 0.5 * (forward + backward)
-                pairwise[i][j] = symmetric
-                pairwise[j][i] = symmetric
-    return {
-        "mr_stft_silence_to_target": silence_to_target,
-        "mr_stft_symmetric_pairwise": pairwise,
-    }
-
-
-def load_target_manifest(
-    out_dir: str | os.PathLike[str],
-    *,
-    check_compatibility: bool = True,
-) -> dict[str, Any]:
-    """Load a suite manifest and verify it matches current fixed settings.
-
-    Future experiment runners should call this before using saved targets so
-    changing render constants or the canonical base preset cannot silently mix
-    mismatched target audio and candidate evaluation.
-    """
-    manifest_path = Path(out_dir) / "manifest.json"
-    with manifest_path.open("r", encoding="utf-8") as handle:
-        manifest = json.load(handle)
-    if manifest.get("schema_version") != 1:
-        raise ValueError(
-            f"unsupported target manifest schema version: "
-            f"{manifest.get('schema_version')!r}"
-        )
-    if check_compatibility:
-        expected_spec = asdict(RenderSpec.from_synth())
-        if manifest.get("render_spec") != expected_spec:
-            raise ValueError(
-                "target suite render settings do not match current Synth "
-                f"constants: manifest={manifest.get('render_spec')!r}, "
-                f"current={expected_spec!r}"
-            )
-        expected_hash = base_preset_hash(make_base_preset())
-        if manifest.get("base_preset_sha256") != expected_hash:
-            raise ValueError(
-                "target suite base preset does not match current "
-                "make_base_preset(); regenerate or revalidate targets"
-            )
-    return manifest
 
 
 def _write_wav_pcm16(path: Path, audio: np.ndarray, sample_rate: int) -> None:
@@ -928,13 +1081,17 @@ def _validate_generation_args(
     workers: int,
     out_dir: Path | None,
 ) -> None:
-    if isinstance(master_seed, (bool, np.bool_)) or not isinstance(
-        master_seed, (int, np.integer)
-    ) or int(master_seed) < 0:
+    if (
+        isinstance(master_seed, (bool, np.bool_))
+        or not isinstance(master_seed, (int, np.integer))
+        or int(master_seed) < 0
+    ):
         raise ValueError("master_seed must be a non-negative integer")
-    if isinstance(workers, (bool, np.bool_)) or not isinstance(
-        workers, (int, np.integer)
-    ) or int(workers) <= 0:
+    if (
+        isinstance(workers, (bool, np.bool_))
+        or not isinstance(workers, (int, np.integer))
+        or int(workers) <= 0
+    ):
         raise ValueError("workers must be a positive integer")
     if out_dir is not None and out_dir.exists():
         raise FileExistsError(f"output path already exists: {out_dir}")
@@ -948,24 +1105,18 @@ def generate_target_suite(
     workers: int = 1,
     include_mrstft_diagnostics: bool = True,
 ) -> dict[str, Any]:
-    """Generate all targets for configured active sets and optionally save.
-
-    If ``out_dir`` is omitted, results are generated in memory without writing
-    files. If given, it must not exist; all artifacts are written atomically
-    into a temporary sibling directory and renamed on success.
-    """
+    """Generate all v1min targets and optionally write artifacts atomically."""
     if config is None:
         config = TargetGenConfig()
+    seed = validate_seed_for_config(master_seed, config.config_version)
     output_path = Path(out_dir) if out_dir is not None else None
-    _validate_generation_args(master_seed, workers, output_path)
+    _validate_generation_args(seed, workers, output_path)
 
     base = make_base_preset()
     spec = RenderSpec.from_synth()
     renderer = SynthRenderer()
     if renderer.spec != spec:
         raise RuntimeError("renderer and analysis render specs differ")
-
-    # Structural sanity for the configured unlocking order.
     for active in config.active_sets:
         validate_active_set(active)
 
@@ -988,13 +1139,15 @@ def generate_target_suite(
             "schema_version": 1,
             "generated_at_utc": datetime.now(timezone.utc).isoformat(),
             "generator_config": config.to_dict(),
-            "master_seed": int(master_seed),
+            "master_seed": int(seed),
             "base_preset_sha256": base_preset_hash(base),
             "render_spec": asdict(spec),
             "unlocking_order_proposal": [
                 op + 1 for op in config.unlocking_order_zero_based
             ],
             "unlocking_order_zero_based": list(config.unlocking_order_zero_based),
+            "gate_set": config.quality.to_dict(),
+            "reserved_pilot_seeds": list(RESERVED_PILOT_SEEDS),
             "tests": [],
         }
         pool_summary: dict[str, Any] = {}
@@ -1004,19 +1157,17 @@ def generate_target_suite(
         for test_number, raw_active in enumerate(config.active_sets, start=1):
             active = validate_active_set(raw_active)
             test_label = f"test_{test_number:02d}"
-            outcomes = _evaluate_pool(int(master_seed), active, config, int(workers))
-            summary = summarize_pool(outcomes)
-            try:
-                selected, n_unique = select_targets(outcomes, active, config)
-            except TargetGenerationError as exc:
-                raise TargetGenerationError(
-                    f"{test_label} active set {active}: {exc}; "
-                    f"failure_counts={summary['failure_counts']}"
-                ) from exc
-
-            summary["n_unique_passed"] = int(n_unique)
+            outcomes = evaluate_pool(seed, active, config, int(workers))
+            selected, n_unique = select_targets(outcomes, active, config)
+            summary = summarize_pool(outcomes, selected, config, n_unique)
             pool_summary[test_label] = summary
-            pool_candidates[test_label] = [item.audit_dict() for item in outcomes]
+            selected_indices = {item.candidate_index for item in selected}
+            pool_candidates[test_label] = [
+                item.audit_dict(
+                    selected=item.candidate_index in selected_indices
+                )
+                for item in outcomes
+            ]
 
             space = ParamSpace.for_operators(base, active)
             if space.n_params != 12 * len(active):
@@ -1041,9 +1192,23 @@ def generate_target_suite(
                     )
 
                 audio = np.asarray(renderer.render(preset), dtype=np.float32)
-                audio_repeat = np.asarray(renderer.render(preset), dtype=np.float32)
+                audio_repeat = np.asarray(
+                    renderer.render(preset), dtype=np.float32
+                )
                 if not np.array_equal(audio, audio_repeat):
-                    raise RuntimeError("repeated target render is not bit-identical")
+                    raise RuntimeError(
+                        "repeated target render is not bit-identical"
+                    )
+                audio_hash = hashlib.sha256(
+                    np.ascontiguousarray(audio, dtype=np.float32).tobytes(
+                        order="C"
+                    )
+                ).hexdigest()
+                if audio_hash != outcome.audio_sha256:
+                    raise RuntimeError(
+                        "selected target audio hash differs from pool audio hash"
+                    )
+
                 assessment = assess_preset(
                     renderer, preset, active, spec, config.quality
                 )
@@ -1069,12 +1234,15 @@ def generate_target_suite(
                 canonical_targets.append(
                     {
                         "target_index": target_index,
-                        "source_candidate_index": int(outcome.candidate_index),
-                        "genome": [float(value) for value in genome],
+                        "source_candidate_index": int(
+                            outcome.candidate_index
+                        ),
+                        "genome": [float(v) for v in genome],
                         "preset_array": [
-                            float(value) for value in preset.to_array()
+                            float(v) for v in preset.to_array()
                         ],
-                        "native_key": [int(value) for value in outcome.native_key],
+                        "native_key": [int(v) for v in outcome.native_key],
+                        "audio_sha256": audio_hash,
                         "metrics": assessment.to_dict(),
                     }
                 )
@@ -1089,8 +1257,6 @@ def generate_target_suite(
                         value
                     )
 
-            # Save per-target audio only to individual files; npz holds compact
-            # canonical preset/genome definitions for experiment runners.
             genome_array = np.stack(target_genomes, axis=0).astype(np.float32)
             preset_array = np.stack(target_preset_arrays, axis=0).astype(np.float32)
             npz_arrays[f"{test_label}_genomes"] = genome_array
@@ -1118,14 +1284,18 @@ def generate_target_suite(
         if temp_root is not None:
             with (temp_root / "targets.npz").open("wb") as handle:
                 np.savez_compressed(handle, **npz_arrays)
-            with (temp_root / "pool_summary.json").open("w", encoding="utf-8") as handle:
+            with (temp_root / "pool_summary.json").open(
+                "w", encoding="utf-8"
+            ) as handle:
                 json.dump(pool_summary, handle, indent=2)
-            with (temp_root / "pool_candidates.json").open("w", encoding="utf-8") as handle:
+            with (temp_root / "pool_candidates.json").open(
+                "w", encoding="utf-8"
+            ) as handle:
                 json.dump(pool_candidates, handle, indent=2)
-            with (temp_root / "manifest.json").open("w", encoding="utf-8") as handle:
+            with (temp_root / "manifest.json").open(
+                "w", encoding="utf-8"
+            ) as handle:
                 json.dump(manifest, handle, indent=2)
-            # Manifest is the completion marker: write last, then atomically
-            # move the complete staging directory into place.
             os.rename(temp_root, output_path)
             temp_root = None
 
