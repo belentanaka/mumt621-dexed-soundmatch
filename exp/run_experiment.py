@@ -28,10 +28,10 @@ from lib.evaluator import MRSTFTLossSpec
 from lib.ga_calibration import file_sha256
 from lib.experiment import (
     CALIBRATION_REPORT_RELPATH,
+    DEFAULT_REFERENCE_SUITE_RELPATHS,
     DEFAULT_TARGET_SUITE,
     MAIN_TARGET_SEED,
     N_RUNS_EXPECTED,
-    RESERVED_NON_MAIN_TARGET_SEEDS,
     RUN_MASTER_SEED,
     build_campaign_identity,
     build_main_jobs,
@@ -78,10 +78,7 @@ def _reference_suite_paths(args: argparse.Namespace) -> list[Path]:
     explicit = getattr(args, "reference_suite", None)
     if explicit:
         return [Path(path).resolve() for path in explicit]
-    defaults = [
-        REPO_ROOT / "results" / f"targets_pilot_seed{seed}"
-        for seed in RESERVED_NON_MAIN_TARGET_SEEDS
-    ]
+    defaults = [REPO_ROOT / relpath for relpath in DEFAULT_REFERENCE_SUITE_RELPATHS]
     missing = [str(path) for path in defaults if not path.is_dir()]
     if missing:
         raise FileNotFoundError(
@@ -375,7 +372,7 @@ def _build_parser() -> argparse.ArgumentParser:
         default=None,
         help=(
             "Reference target suite to check disjointness against; repeatable. "
-            "Default: reserved pilot suites 300, 666, 700, 999."
+            "Default: all reserved v1/v2/v1min pilot suites."
         ),
     )
 

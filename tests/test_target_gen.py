@@ -107,6 +107,16 @@ class ConfigAndGuardTests(unittest.TestCase):
             },
         )
 
+    def test_main_config_file_is_frozen_v1min_with_main_version(self):
+        path = Path("configs/target_gen_main_v1min.json")
+        data = json.loads(path.read_text(encoding="utf-8"))
+        main_config = TargetGenConfig.from_dict(data)
+        self.assertEqual(main_config.config_version, "main-v1min")
+        self.assertEqual(
+            main_config,
+            replace(TargetGenConfig(), config_version="main-v1min"),
+        )
+
     def test_config_validation_and_roundtrip(self):
         config = TargetGenConfig()
         serialized = json.loads(json.dumps(config.to_dict()))
@@ -130,11 +140,26 @@ class ConfigAndGuardTests(unittest.TestCase):
                 validate_seed_for_config(seed, "pilot-v1min")
             with self.assertRaises(ValueError):
                 validate_seed_for_config(seed, "main-v1min")
-        for seed in (20270311, 20270312, 20270313, 20270314, 20270399):
+        for seed in (
+            20270311,
+            20270312,
+            20270313,
+            20270314,
+            20270315,
+            20270316,
+            20270399,
+        ):
             self.assertEqual(
                 validate_seed_for_config(seed, "pilot-v1min"), seed
             )
-        for seed in (20270311, 20270312, 20270313, 20270314):
+        for seed in (
+            20270311,
+            20270312,
+            20270313,
+            20270314,
+            20270315,
+            20270316,
+        ):
             with self.assertRaises(ValueError):
                 validate_seed_for_config(seed, "main-v1min")
         self.assertEqual(
@@ -239,8 +264,12 @@ class SuiteArtifactTests(unittest.TestCase):
     def setUpClass(cls):
         cls._tmp = tempfile.TemporaryDirectory()
         cls.seed = 20270399
-        cls.config = replace(TargetGenConfig(), pool_size=100)
-        cls.suite_dir = Path(cls._tmp.name) / "targets_pilot_v1min"
+        cls.config = replace(
+            TargetGenConfig(),
+            pool_size=100,
+            config_version="main-v1min",
+        )
+        cls.suite_dir = Path(cls._tmp.name) / "targets_main_v1min"
         cls.manifest = generate_target_suite(
             master_seed=cls.seed,
             config=cls.config,
@@ -262,7 +291,7 @@ class SuiteArtifactTests(unittest.TestCase):
         )
         self.assertEqual(manifest["schema_version"], 1)
         self.assertEqual(
-            manifest["generator_config"]["config_version"], "pilot-v1min"
+            manifest["generator_config"]["config_version"], "main-v1min"
         )
         self.assertEqual(manifest["master_seed"], self.seed)
         self.assertEqual(len(manifest["tests"]), 4)
@@ -285,7 +314,7 @@ class SuiteArtifactTests(unittest.TestCase):
             self.suite_dir, require_main_seed=True
         )
         self.assertEqual(suite_info.target_master_seed, self.seed)
-        self.assertEqual(suite_info.generator_config_version, "pilot-v1min")
+        self.assertEqual(suite_info.generator_config_version, "main-v1min")
 
     def test_artifacts_hashes_and_pool_audit_files(self):
         self.assertTrue((self.suite_dir / "targets.npz").is_file())

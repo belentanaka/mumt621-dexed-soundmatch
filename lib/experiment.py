@@ -73,10 +73,32 @@ N_RUNS_EXPECTED = (
     N_TESTS * TARGETS_PER_TEST * len(REP_INDICES) * len(METHODS)
 )
 
-RESERVED_NON_MAIN_TARGET_SEEDS = (300, 666, 700, 999)
-MAIN_TARGET_SEED = 20270101
-RUN_MASTER_SEED = 20270201
+RESERVED_NON_MAIN_TARGET_SEEDS = (
+    300,
+    666,
+    700,
+    999,
+    20270311,
+    20270312,
+    20270313,
+    20270314,
+    20270315,
+    20270316,
+)
+MAIN_TARGET_SEED = 20270401
+RUN_MASTER_SEED = 20270402
 DEFAULT_TARGET_SUITE = f"results/targets_main_seed{MAIN_TARGET_SEED}"
+DEFAULT_REFERENCE_SUITE_RELPATHS = (
+    "results/targets_pilot_seed300",
+    "results/targets_pilot_seed666",
+    "results/targets_pilot_seed700",
+    "results/targets_pilot_seed999",
+    "results/targets_pilot_v2_seed20270311",
+    "results/targets_pilot_v2b_seed20270313",
+    "results/targets_pilot_v1min_seed20270314",
+    "results/targets_pilot_v1min_seed20270315",
+    "results/targets_pilot_v1min_seed20270316",
+)
 CALIBRATION_REPORT_RELPATH = (
     "results/ga_calibration_short_v2_20261228/calibration_report.json"
 )
@@ -239,6 +261,13 @@ def load_main_target_suite(
     if not path.is_dir():
         raise FileNotFoundError(f"target suite directory not found: {path}")
     manifest = load_target_manifest(path, check_compatibility=True)
+
+    config_version = manifest.get("generator_config", {}).get("config_version")
+    if not isinstance(config_version, str) or not config_version.startswith("main-"):
+        raise ValueError(
+            "main target suite must use a frozen main-* generator config, got "
+            f"{config_version!r}"
+        )
 
     seed = manifest.get("master_seed")
     if isinstance(seed, bool) or not isinstance(seed, (int, np.integer)):

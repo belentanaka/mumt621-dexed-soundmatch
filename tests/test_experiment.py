@@ -136,8 +136,8 @@ class DesignAndConfigTests(unittest.TestCase):
 
         smoke = parse_args(["smoke", "--out-dir", "tmp_out"])
         self.assertEqual(smoke.command, "smoke")
-        self.assertEqual(str(smoke.target_suite), "results/targets_main_seed20270101")
-        self.assertEqual(smoke.run_master_seed, 20270201)
+        self.assertEqual(str(smoke.target_suite), "results/targets_main_seed20270401")
+        self.assertEqual(smoke.run_master_seed, 20270402)
         self.assertEqual(smoke.device, "mps")
         self.assertEqual(smoke.workers, 8)
         self.assertFalse(hasattr(smoke, "resume"))
@@ -250,6 +250,19 @@ class SuiteAndJobTests(unittest.TestCase):
             load_main_target_suite(copy_dir, require_main_seed=True)
         info = load_main_target_suite(copy_dir, require_main_seed=False)
         self.assertEqual(info.target_master_seed, 300)
+        shutil.rmtree(copy_dir)
+
+    def test_pilot_generator_config_rejected_as_main_suite(self):
+        copy_dir = self.tempdir / "pilot_config_suite"
+        if copy_dir.exists():
+            shutil.rmtree(copy_dir)
+        shutil.copytree(self.suite_dir, copy_dir)
+        manifest_path = copy_dir / "manifest.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest["generator_config"]["config_version"] = "pilot-v1min"
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+        with self.assertRaises(ValueError):
+            load_main_target_suite(copy_dir, require_main_seed=True)
         shutil.rmtree(copy_dir)
 
     def test_target_suite_disjointness(self):
@@ -807,7 +820,7 @@ class ManifestAndCliTests(unittest.TestCase):
             },
             "per_test": [],
             "trends": {},
-            "bootstrap": {"n_bootstrap": 10_000, "seed": 20270201 + 9001},
+            "bootstrap": {"n_bootstrap": 10_000, "seed": 20270402 + 9001},
         }
         with mock.patch(
             "exp.run_experiment.run_jobs", side_effect=fake_run_jobs
@@ -842,7 +855,7 @@ class ManifestAndCliTests(unittest.TestCase):
         self.assertEqual(captured["kwargs"]["device"], "cpu")
         self.assertFalse(captured["kwargs"]["resume"])
         self.assertEqual(
-            analyze_mock.call_args.kwargs["bootstrap_seed"], 20270201 + 9001
+            analyze_mock.call_args.kwargs["bootstrap_seed"], 20270402 + 9001
         )
         self.assertEqual(
             analyze_mock.call_args.kwargs["n_bootstrap"], 10_000
