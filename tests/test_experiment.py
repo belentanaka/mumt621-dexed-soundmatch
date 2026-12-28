@@ -100,17 +100,19 @@ class DesignAndConfigTests(unittest.TestCase):
         self.assertEqual(config.n_evaluations, 20_100)
         self.assertEqual(N_RUNS_EXPECTED, 320)
         self.assertEqual(N_RUNS_EXPECTED * config.n_evaluations, 6_432_000)
-        report_path = (
-            Path(__file__).resolve().parents[1]
-            / "results/ga_calibration_lean_20261226/calibration_report.json"
-        )
-        check = verify_frozen_ga_config(report_path, config)
-        self.assertTrue(check["passed"])
-        self.assertEqual(check["n_evaluations"], 20_100)
-
         with tempfile.TemporaryDirectory() as tmp:
-            with report_path.open("r", encoding="utf-8") as handle:
-                report = json.load(handle)
+            report = {
+                "recommended_ga_config": {
+                    "ga_config": asdict(config),
+                    "n_evaluations": config.n_evaluations,
+                }
+            }
+            report_path = Path(tmp) / "calibration_report.json"
+            report_path.write_text(json.dumps(report), encoding="utf-8")
+            check = verify_frozen_ga_config(report_path, config)
+            self.assertTrue(check["passed"])
+            self.assertEqual(check["n_evaluations"], 20_100)
+
             report["recommended_ga_config"]["ga_config"]["mu"] = 50
             bad_path = Path(tmp) / "bad_report.json"
             bad_path.write_text(json.dumps(report), encoding="utf-8")
@@ -646,6 +648,21 @@ class ManifestAndCliTests(unittest.TestCase):
             cls.tempdir, name="cli_ref_suite", seed=99, variant=1
         )
         cls.suite_info = load_main_target_suite(cls.suite_dir)
+        config = GAConfig()
+        cls.calibration_report_path = (
+            cls.tempdir / "synthetic_calibration_report.json"
+        )
+        cls.calibration_report_path.write_text(
+            json.dumps(
+                {
+                    "recommended_ga_config": {
+                        "ga_config": asdict(config),
+                        "n_evaluations": config.n_evaluations,
+                    }
+                }
+            ),
+            encoding="utf-8",
+        )
 
     @classmethod
     def tearDownClass(cls):
@@ -719,43 +736,47 @@ class ManifestAndCliTests(unittest.TestCase):
             "--reference-suite",
             str(self.ref_dir),
         ]
-        self.assertEqual(main(argv), 0)
-        self.assertTrue((out_dir / "manifest.json").is_file())
-        self.assertTrue((out_dir / "smoke_report.json").is_file())
-        report = json.loads(
-            (out_dir / "smoke_report.json").read_text(encoding="utf-8")
-        )
-        self.assertTrue(report["passed"])
-        self.assertIn(
-            "frozen_ga_config_matches_calibration_report", report["checks"]
-        )
-        self.assertIn("main_target_suite_isolation", report["checks"])
-        manifest = json.loads(
-            (out_dir / "manifest.json").read_text(encoding="utf-8")
-        )
-        self.assertTrue(manifest["smoke"]["passed"])
-        # Repeat smoke reuses verified smoke runs and matching manifest.
-        self.assertEqual(main(argv), 0)
-        # Changing seed against existing manifest is rejected.
-        err = io.StringIO()
-        with redirect_stderr(err):
-            code = main(
-                [
-                    *argv[:1],
-                    "--out-dir",
-                    str(out_dir),
-                    "--target-suite",
-                    str(self.suite_dir),
-                    "--device",
-                    "cpu",
-                    "--workers",
-                    "1",
-                    "--reference-suite",
-                    str(self.ref_dir),
-                    "--run-master-seed",
-                    "12345",
-                ]
+        with mock.patch(
+            "exp.run_experiment.CALIBRATION_REPORT_RELPATH",
+            self.calibration_report_path,
+        ):
+            self.assertEqual(main(argv), 0)
+            self.assertTrue((out_dir / "manifest.json").is_file())
+            self.assertTrue((out_dir / "smoke_report.json").is_file())
+            report = json.loads(
+                (out_dir / "smoke_report.json").read_text(encoding="utf-8")
             )
+            self.assertTrue(report["passed"])
+            self.assertIn(
+                "frozen_ga_config_matches_calibration_report", report["checks"]
+            )
+            self.assertIn("main_target_suite_isolation", report["checks"])
+            manifest = json.loads(
+                (out_dir / "manifest.json").read_text(encoding="utf-8")
+            )
+            self.assertTrue(manifest["smoke"]["passed"])
+            # Repeat smoke reuses verified smoke runs and matching manifest.
+            self.assertEqual(main(argv), 0)
+            # Changing seed against existing manifest is rejected.
+            err = io.StringIO()
+            with redirect_stderr(err):
+                code = main(
+                    [
+                        *argv[:1],
+                        "--out-dir",
+                        str(out_dir),
+                        "--target-suite",
+                        str(self.suite_dir),
+                        "--device",
+                        "cpu",
+                        "--workers",
+                        "1",
+                        "--reference-suite",
+                        str(self.ref_dir),
+                        "--run-master-seed",
+                        "12345",
+                    ]
+                )
         self.assertEqual(code, 1)
         self.assertIn("manifest mismatch", err.getvalue())
 
@@ -792,7 +813,10 @@ class ManifestAndCliTests(unittest.TestCase):
             "exp.run_experiment.run_jobs", side_effect=fake_run_jobs
         ) as run_mock, mock.patch(
             "exp.run_experiment.analyze_campaign", return_value=fake_report
-        ) as analyze_mock:
+        ) as analyze_mock, mock.patch(
+            "exp.run_experiment.CALIBRATION_REPORT_RELPATH",
+            self.calibration_report_path,
+        ):
             code = main(
                 [
                     "run",

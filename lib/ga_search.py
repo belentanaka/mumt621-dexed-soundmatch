@@ -4,9 +4,11 @@ The search operates only on flat float genomes and scalar fitness values.
 Decoding, rendering, loss calculation, and evaluation logging belong in an
 injected objective callable shared with the random-search baseline.
 
-Defaults are frozen from the Lean calibration campaign
-(``results/ga_calibration_lean_20261226/calibration_report.json``) and the
-follow-up budget check (``results/ga_calibration_budget_check_20261226``).
+Crossover uses whole-genome bounded simulated binary crossover (SBX) matching
+DEAP's ``cxSimulatedBinaryBounded`` semantics, including a per-gene crossover
+gate (default 0.5) and a single shared random draw for both children per gene.
+The numerical defaults are the archived v1 GA's calibrated values retained as
+provisional settings; they require recalibration for this crossover operator.
 """
 
 from __future__ import annotations
@@ -30,8 +32,9 @@ class GAConfig:
     """Search configuration.
 
     ``mu + n_gen * lam`` is the exact number of objective calls per run.
-    Numerical defaults are the frozen Lean calibration results (20,100
-    evaluations).
+    Numerical defaults retain the archived v1 calibration values (20,100
+    evaluations) as provisional settings pending recalibration for the new
+    crossover operator.
     """
 
     mu: int = 100
@@ -39,9 +42,8 @@ class GAConfig:
     n_gen: int = 400
 
     tournament_size: int = 4
-    operator_block_size: int = 12
 
-    block_inheritance_probability: float = 0.0
+    sbx_gene_probability: float = 0.5
     sbx_eta: float = 2.0
     mutation_eta: float = 5.0
 
@@ -63,14 +65,11 @@ class GAConfig:
             raise ValueError("lam must be even: offspring are generated in pairs")
         if self.tournament_size <= 0:
             raise ValueError("tournament_size must be positive")
-        if self.operator_block_size <= 0:
-            raise ValueError("operator_block_size must be positive")
-        if n_genes % self.operator_block_size != 0:
-            raise ValueError(
-                "n_genes must be a positive multiple of operator_block_size"
-            )
-        if not 0.0 <= self.block_inheritance_probability <= 1.0:
-            raise ValueError("block_inheritance_probability must be in [0, 1]")
+        if (
+            not math.isfinite(self.sbx_gene_probability)
+            or not 0.0 <= self.sbx_gene_probability <= 1.0
+        ):
+            raise ValueError("sbx_gene_probability must be finite and in [0, 1]")
         if not math.isfinite(self.sbx_eta) or self.sbx_eta <= 0.0:
             raise ValueError("sbx_eta must be finite and positive")
         if not math.isfinite(self.mutation_eta) or self.mutation_eta <= 0.0:
@@ -96,7 +95,7 @@ class GAResult:
 
 
 class GASearch:
-    """GA using operator-block crossover, SBX, and bounded polynomial mutation.
+    """GA using whole-genome SBX and bounded polynomial mutation.
 
     No fitness cache or duplicate filtering is applied: every candidate is
     evaluated and consumes one objective call, and equal genomes may occupy
@@ -234,40 +233,24 @@ class GASearch:
         parent_a: Genome,
         parent_b: Genome,
     ) -> tuple[Genome, Genome]:
-        """Operator-block inheritance with SBX inside recombined blocks."""
-        child_a = np.empty(self._n_genes, dtype=float)
-        child_b = np.empty(self._n_genes, dtype=float)
-        block = self._config.operator_block_size
-
-        for start in range(0, self._n_genes, block):
-            stop = start + block
-
-            if self._rng.random() < self._config.block_inheritance_probability:
-                block_a = parent_a[start:stop].copy()
-                block_b = parent_b[start:stop].copy()
-            else:
-                block_a, block_b = self._sbx_pair(
-                    parent_a[start:stop],
-                    parent_b[start:stop],
-                )
-
-            # Randomize block orientation so inherited and recombined blocks
-            # combine freely across the two children.
-            if self._rng.random() < 0.5:
-                block_a, block_b = block_b, block_a
-
-            child_a[start:stop] = block_a
-            child_b[start:stop] = block_b
-
-        return child_a, child_b
+        """Whole-genome bounded SBX with DEAP-compatible semantics."""
+        return self._sbx_pair(parent_a, parent_b)
 
     def _sbx_pair(
         self,
         x: np.ndarray,
         y: np.ndarray,
     ) -> tuple[np.ndarray, np.ndarray]:
-        """Bounded simulated binary crossover for one operator block."""
+        """DEAP-compatible bounded SBX over the whole genome.
+
+        Mirrors ``deap.tools.crossover.cxSimulatedBinaryBounded``: each gene
+        is attempted with probability ``sbx_gene_probability``; an attempted
+        gene with differing parents uses one shared random draw for both
+        children, clips to the [0, 1] bounds, and randomly swaps the child
+        orientation with probability 0.5.
+        """
         eta = self._config.sbx_eta
+        gate = self._config.sbx_gene_probability
         exponent = 1.0 / (eta + 1.0)
         child_a = np.empty_like(x, dtype=float)
         child_b = np.empty_like(y, dtype=float)
@@ -275,6 +258,11 @@ class GASearch:
         for i in range(len(x)):
             parent_a = float(x[i])
             parent_b = float(y[i])
+
+            if float(self._rng.random()) >= gate:
+                child_a[i] = parent_a
+                child_b[i] = parent_b
+                continue
 
             if abs(parent_a - parent_b) <= _SBX_EQUAL_TOL:
                 child_a[i] = parent_a
@@ -306,7 +294,7 @@ class GASearch:
             value_b = float(np.clip(value_b, LOW, HIGH))
 
             # Randomize which child receives which side of the pair.
-            if self._rng.random() <= 0.5:
+            if float(self._rng.random()) <= 0.5:
                 value_a, value_b = value_b, value_a
 
             child_a[i] = value_a

@@ -45,6 +45,15 @@ from lib.ga_calibration import (
     RS_HOLDOUT_TARGET_INDICES,
     RS_TUNE_REP_INDICES,
     RS_TUNE_TARGET_INDICES,
+    SHORT_CONFIRM_REP_INDICES,
+    SHORT_CONFIRM_TARGET_INDICES,
+    SHORT_CONFIRM_TOP_N,
+    SHORT_SCREEN_BUDGET,
+    SHORT_SCREEN_REP_INDICES,
+    SHORT_SCREEN_TARGET_INDICES,
+    SHORT_SBX_ETAS,
+    SHORT_SBX_GENE_PROBABILITIES,
+    SHORT_MUTATION_ETAS,
     STAGE1_BUDGET,
     STAGE1_LHS_SAMPLES,
     STAGE1_REP_INDICES,
@@ -68,6 +77,7 @@ from lib.ga_calibration import (
     make_config_entries,
     make_ga_jobs,
     make_random_jobs,
+    make_short_calibration_config_entries,
     make_stage1_config_entries,
     make_stage3_config_entries,
     make_stage_ga_config,
@@ -82,6 +92,7 @@ from lib.ga_calibration import (
     score_matrices_by_budget,
     score_matrix_from_summaries,
     seed_entropy_for_cell,
+    select_short_calibration_winner,
     select_stage3_winner,
     spearman_rank_correlation,
     target_audio_filename,
@@ -1598,6 +1609,267 @@ def _handle_budget_check(
     print(f"Summary written to {stage_dir / 'summary.json'}")
 
 
+def _handle_short_screen(
+    args: argparse.Namespace,
+    out_dir: Path,
+    tune_dir: Path,
+    tune_manifest: dict[str, Any],
+    loss_spec: MRSTFTLossSpec,
+) -> None:
+    stage_dir = out_dir / "short_screen"
+    runs_dir = stage_dir / "runs"
+    entries = make_short_calibration_config_entries()
+    cells = build_cells(
+        int(args.master_seed),
+        tune_dir,
+        SHORT_SCREEN_TARGET_INDICES,
+        SHORT_SCREEN_REP_INDICES,
+        suite_name="short_tune",
+    )
+    active = active_ops_by_test(tune_manifest)
+    jobs = make_ga_jobs(
+        cells,
+        [entry["search_params"] for entry in entries],
+        SHORT_SCREEN_BUDGET,
+        active,
+        runs_dir,
+        origins=[entry["origin"] for entry in entries],
+    )
+    artifacts = {
+        "configs.json": {
+            "stage": "short_screen",
+            "budget_target": SHORT_SCREEN_BUDGET,
+            "sbx_gene_probabilities": list(SHORT_SBX_GENE_PROBABILITIES),
+            "sbx_etas": list(SHORT_SBX_ETAS),
+            "mutation_etas": list(SHORT_MUTATION_ETAS),
+            "configs": entries,
+        },
+        "cells.json": {"cells": [cell.to_dict() for cell in cells]},
+        "jobs.json": {"jobs": jobs},
+    }
+    _prepare_stage_dir(stage_dir, artifacts, args.resume)
+    summaries = run_stage(
+        jobs,
+        workers=args.workers,
+        device=args.device,
+        loss_spec=loss_spec,
+        resume=args.resume,
+        progress_every=args.progress_every,
+        progress_label="short_screen",
+    )
+    summary = _build_stage_summary(
+        stage_name="short_screen",
+        entries=entries,
+        cells=cells,
+        summaries=summaries,
+        budget=SHORT_SCREEN_BUDGET,
+        rs_summaries=[],
+        rs_suite_dir=tune_dir,
+        rs_target_indices=SHORT_SCREEN_TARGET_INDICES,
+        rs_rep_indices=SHORT_SCREEN_REP_INDICES,
+        args=args,
+        loss_spec=loss_spec,
+    )
+    promoted = summary["configs"][:SHORT_CONFIRM_TOP_N]
+    summary["promoted_configs"] = [
+        {
+            "config_hash": entry["config_hash"],
+            "search_params": entry["search_params"],
+            "config_label": entry["config_label"],
+            "origin": entry["origin"],
+            "primary": entry["primary"],
+        }
+        for entry in promoted
+    ]
+    summary["promoted_hashes"] = [
+        entry["config_hash"] for entry in promoted
+    ]
+    write_json_atomic(stage_dir / "summary.json", summary)
+    _update_manifest(
+        out_dir,
+        "short_screen",
+        {
+            "completed_at_utc": _now_utc(),
+            "summary_path": str(stage_dir / "summary.json"),
+            "budget_target": SHORT_SCREEN_BUDGET,
+            "n_configs": len(entries),
+            "n_cells": len(cells),
+            "n_runs": len(summaries),
+            "total_evaluations": summary["total_evaluations"],
+            "leader_hash": summary["leader_hash"],
+            "promoted_hashes": summary["promoted_hashes"],
+        },
+    )
+    _print_stage_table(summary)
+    print(f"Promoted {len(promoted)} configs to short confirmation.")
+
+
+def _handle_short_confirm(
+    args: argparse.Namespace,
+    out_dir: Path,
+    holdout_dir: Path,
+    holdout_manifest: dict[str, Any],
+    loss_spec: MRSTFTLossSpec,
+) -> None:
+    stage_dir = out_dir / "short_confirm"
+    runs_dir = stage_dir / "runs"
+    screen_summary_path = out_dir / "short_screen" / "summary.json"
+    if not screen_summary_path.is_file():
+        raise FileNotFoundError(
+            f"short screening summary not found: {screen_summary_path}; "
+            "run short-screen first"
+        )
+    screen_summary = _load_json(screen_summary_path)
+    promoted = screen_summary.get("promoted_configs")
+    if not isinstance(promoted, list) or not promoted:
+        raise ValueError("short screening summary has no promoted_configs")
+    anchor_params = anchor_search_params()
+    anchor_hash = config_hash(anchor_params)
+    params_list: list[dict[str, Any]] = []
+    origins: list[str] = []
+    seen: set[str] = set()
+    for item in promoted[:SHORT_CONFIRM_TOP_N]:
+        params = normalize_search_params(item["search_params"])
+        digest = config_hash(params)
+        if digest in seen:
+            continue
+        seen.add(digest)
+        params_list.append(params)
+        origins.append("short_screen_top")
+    if anchor_hash not in seen:
+        params_list.append(anchor_params)
+        origins.append("anchor")
+    entries = make_config_entries(params_list, origins)
+
+    cells = build_cells(
+        int(args.master_seed),
+        holdout_dir,
+        SHORT_CONFIRM_TARGET_INDICES,
+        SHORT_CONFIRM_REP_INDICES,
+        suite_name="short_holdout",
+    )
+    active = active_ops_by_test(holdout_manifest)
+    jobs = make_ga_jobs(
+        cells,
+        [entry["search_params"] for entry in entries],
+        REFERENCE_BUDGET,
+        active,
+        runs_dir,
+        origins=[entry["origin"] for entry in entries],
+    )
+    artifacts = {
+        "configs.json": {
+            "stage": "short_confirm",
+            "budget_target": REFERENCE_BUDGET,
+            "anchor_hash": anchor_hash,
+            "screening_summary": {
+                "path": str(screen_summary_path),
+                "sha256": file_sha256(screen_summary_path),
+            },
+            "configs": entries,
+        },
+        "cells.json": {"cells": [cell.to_dict() for cell in cells]},
+        "jobs.json": {"jobs": jobs},
+    }
+    _prepare_stage_dir(stage_dir, artifacts, args.resume)
+    summaries = run_stage(
+        jobs,
+        workers=args.workers,
+        device=args.device,
+        loss_spec=loss_spec,
+        resume=args.resume,
+        progress_every=args.progress_every,
+        progress_label="short_confirm",
+    )
+    summary = _build_stage_summary(
+        stage_name="short_confirm",
+        entries=entries,
+        cells=cells,
+        summaries=summaries,
+        budget=REFERENCE_BUDGET,
+        rs_summaries=[],
+        rs_suite_dir=holdout_dir,
+        rs_target_indices=SHORT_CONFIRM_TARGET_INDICES,
+        rs_rep_indices=SHORT_CONFIRM_REP_INDICES,
+        args=args,
+        loss_spec=loss_spec,
+    )
+    hashes, matrix = score_matrix_from_summaries(summaries)
+    bootstrap_vs_anchor = cluster_bootstrap_scores(
+        matrix,
+        hashes,
+        n_bootstrap=args.n_bootstrap,
+        seed=_bootstrap_seed(args),
+        reference_key=anchor_hash,
+    )
+    winner = select_short_calibration_winner(
+        summary["configs"],
+        bootstrap_vs_anchor,
+        anchor_hash=anchor_hash,
+    )
+    selected_hash = winner["selected_config_hash"]
+    selected_entry = next(
+        entry
+        for entry in summary["configs"]
+        if entry["config_hash"] == selected_hash
+    )
+    recommendation = recommended_ga_config(
+        selected_entry["search_params"],
+        reference_budget=REFERENCE_BUDGET,
+    )
+    report = dict(summary)
+    report.update(
+        {
+            "calibration_plan": "short_calibration_v1",
+            "screening_summary": {
+                "path": str(screen_summary_path),
+                "sha256": file_sha256(screen_summary_path),
+                "leader_hash": screen_summary.get("leader_hash"),
+                "promoted_hashes": screen_summary.get("promoted_hashes"),
+            },
+            "winner_rule": winner,
+            "holdout_bootstrap_vs_anchor": bootstrap_vs_anchor,
+            "recommended_ga_config": {
+                "config_hash": selected_hash,
+                "config_label": selected_entry["config_label"],
+                "search_params": recommendation["search_params"],
+                "n_gen": recommendation["n_gen"],
+                "ga_config": recommendation["ga_config"],
+                "n_evaluations": recommendation["n_evaluations"],
+            },
+        }
+    )
+    write_json_atomic(stage_dir / "summary.json", summary)
+    write_json_atomic(out_dir / "calibration_report.json", report)
+    _update_manifest(
+        out_dir,
+        "short_confirm",
+        {
+            "completed_at_utc": _now_utc(),
+            "summary_path": str(stage_dir / "summary.json"),
+            "report_path": str(out_dir / "calibration_report.json"),
+            "budget_target": REFERENCE_BUDGET,
+            "n_configs": len(entries),
+            "n_cells": len(cells),
+            "n_runs": len(summaries),
+            "total_evaluations": summary["total_evaluations"],
+            "winner_rule": winner,
+            "recommended_ga_config": report["recommended_ga_config"],
+        },
+    )
+    _print_stage_table(summary)
+    print("\nShort-calibration winner rule:")
+    print(json.dumps(winner, indent=2))
+    print(
+        "\nRecommended GAConfig:\n"
+        + json.dumps(report["recommended_ga_config"], indent=2)
+    )
+    print(
+        f"\nShort calibration report written to "
+        f"{out_dir / 'calibration_report.json'}"
+    )
+
+
 # ---------------------------------------------------------------------------
 # CLI
 # ---------------------------------------------------------------------------
@@ -1757,6 +2029,47 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Bootstrap seed (default: master_seed + 9001).",
     )
 
+    short_screen = subparsers.add_parser(
+        "short-screen",
+        parents=[common, stage_common],
+        help=(
+            "Run the focused short-calibration screening stage "
+            f"(18 configs, {len(SHORT_SCREEN_TARGET_INDICES) * N_TESTS} cells, "
+            f"budget {SHORT_SCREEN_BUDGET})."
+        ),
+    )
+    short_screen.add_argument(
+        "--n-bootstrap",
+        type=int,
+        default=10_000,
+        help="Target-cluster bootstrap replicates (default: 10000).",
+    )
+    short_screen.add_argument(
+        "--bootstrap-seed",
+        type=int,
+        default=None,
+        help="Bootstrap seed (default: master_seed + 9001).",
+    )
+    short_confirm = subparsers.add_parser(
+        "short-confirm",
+        parents=[common, stage_common],
+        help=(
+            "Run the focused short-calibration holdout confirmation "
+            f"(top {SHORT_CONFIRM_TOP_N} + anchor, budget {REFERENCE_BUDGET})."
+        ),
+    )
+    short_confirm.add_argument(
+        "--n-bootstrap",
+        type=int,
+        default=10_000,
+        help="Target-cluster bootstrap replicates (default: 10000).",
+    )
+    short_confirm.add_argument(
+        "--bootstrap-seed",
+        type=int,
+        default=None,
+        help="Bootstrap seed (default: master_seed + 9001).",
+    )
     budget_check = subparsers.add_parser(
         "budget-check",
         parents=[common, stage_common],
@@ -1882,6 +2195,22 @@ def main(argv: list[str] | None = None) -> int:
                 args,
                 out_dir,
                 tune_dir,
+                holdout_dir,
+                holdout_manifest,
+                loss_spec,
+            )
+        elif args.command == "short-screen":
+            _handle_short_screen(
+                args,
+                out_dir,
+                tune_dir,
+                tune_manifest,
+                loss_spec,
+            )
+        elif args.command == "short-confirm":
+            _handle_short_confirm(
+                args,
+                out_dir,
                 holdout_dir,
                 holdout_manifest,
                 loss_spec,

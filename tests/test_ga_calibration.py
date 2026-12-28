@@ -49,6 +49,7 @@ from lib.ga_calibration import (
     make_config_entries,
     make_ga_jobs,
     make_random_jobs,
+    make_short_calibration_config_entries,
     make_stage1_config_entries,
     make_stage3_config_entries,
     make_stage_ga_config,
@@ -61,6 +62,7 @@ from lib.ga_calibration import (
     score_matrices_by_budget,
     score_matrix_from_summaries,
     seed_entropy_for_cell,
+    select_short_calibration_winner,
     select_stage3_winner,
     spearman_rank_correlation,
     target_audio_filename,
@@ -167,15 +169,19 @@ class SearchParamIdentityTests(unittest.TestCase):
             normalize_search_params({**anchor_search_params(), "lam": 51})
         with self.assertRaises(ValueError):
             normalize_search_params(
-                {**anchor_search_params(), "block_inheritance_probability": 1.5}
+                {**anchor_search_params(), "sbx_gene_probability": 1.5}
+            )
+        with self.assertRaises(ValueError):
+            normalize_search_params(
+                {**anchor_search_params(), "block_inheritance_probability": 0.5}
             )
         with self.assertRaises(ValueError):
             normalize_search_params({"mu": 100})
         normalized = normalize_search_params(
             {"mu": "100", "lam": 100, "tournament_size": 2,
-             "block_inheritance_probability": 0, "sbx_eta": 2, "mutation_eta": 20}
+             "sbx_eta": 2, "mutation_eta": 20}
         )
-        self.assertEqual(normalized["operator_block_size"], 12)
+        self.assertEqual(normalized["sbx_gene_probability"], 0.5)
         self.assertIsInstance(normalized["mu"], int)
         self.assertIsInstance(normalized["sbx_eta"], float)
 
@@ -186,8 +192,7 @@ class SearchParamIdentityTests(unittest.TestCase):
             "mu": default.mu,
             "lam": default.lam,
             "tournament_size": default.tournament_size,
-            "operator_block_size": default.operator_block_size,
-            "block_inheritance_probability": default.block_inheritance_probability,
+            "sbx_gene_probability": default.sbx_gene_probability,
             "sbx_eta": default.sbx_eta,
             "mutation_eta": default.mutation_eta,
         })
@@ -196,7 +201,89 @@ class SearchParamIdentityTests(unittest.TestCase):
         params = anchor_search_params()
         reordered = dict(reversed(list(params.items())))
         self.assertEqual(config_hash(params), config_hash(reordered))
-        self.assertEqual(format_search_params(params), "mu100_lam50_ts4_p0.00_sbx2_mut5")
+        self.assertEqual(
+            format_search_params(params), "mu100_lam50_ts4_g0.5_sbx2_mut5"
+        )
+
+
+class ShortCalibrationTests(unittest.TestCase):
+    def test_short_grid_contains_anchor_and_fixed_settings(self):
+        entries = make_short_calibration_config_entries()
+        self.assertEqual(len(entries), 18)
+        self.assertEqual(entries[0]["origin"], "anchor")
+        anchor = anchor_search_params()
+        self.assertEqual(entries[0]["config_hash"], config_hash(anchor))
+        self.assertEqual(
+            sum(entry["origin"] == "anchor" for entry in entries), 1
+        )
+        seen = set()
+        for entry in entries:
+            params = entry["search_params"]
+            self.assertEqual(params["mu"], 100)
+            self.assertEqual(params["lam"], 50)
+            self.assertEqual(params["tournament_size"], 4)
+            triple = (
+                params["sbx_gene_probability"],
+                params["sbx_eta"],
+                params["mutation_eta"],
+            )
+            seen.add(triple)
+        self.assertEqual(len(seen), 18)
+        self.assertEqual(
+            seen,
+            {
+                (probability, sbx_eta, mutation_eta)
+                for probability in (0.5, 1.0)
+                for sbx_eta in (1.0, 2.0, 5.0)
+                for mutation_eta in (5.0, 10.0, 20.0)
+            },
+        )
+
+    def test_short_winner_retains_anchor_without_clear_challenger(self):
+        anchor_hash = "anchor-hash"
+        challenger_hash = "challenger-hash"
+        entries = [
+            {"config_hash": anchor_hash, "primary": 0.2},
+            {"config_hash": challenger_hash, "primary": 0.3},
+        ]
+        result = select_short_calibration_winner(
+            entries, {"paired_differences_vs_reference": {}}, anchor_hash=anchor_hash
+        )
+        self.assertEqual(result["selected_config_hash"], anchor_hash)
+        self.assertFalse(result["challenger_clearly_better"])
+
+        challenger_leader = [
+            {"config_hash": challenger_hash, "primary": 0.1},
+            {"config_hash": anchor_hash, "primary": 0.2},
+        ]
+        overlapping = {
+            "paired_differences_vs_reference": {
+                challenger_hash: {"ci_low": -0.05, "ci_high": 0.01}
+            }
+        }
+        result = select_short_calibration_winner(
+            challenger_leader, overlapping, anchor_hash=anchor_hash
+        )
+        self.assertEqual(result["selected_config_hash"], anchor_hash)
+        self.assertFalse(result["challenger_clearly_better"])
+
+        clearly_better = {
+            "paired_differences_vs_reference": {
+                challenger_hash: {"ci_low": -0.08, "ci_high": -0.01}
+            }
+        }
+        result = select_short_calibration_winner(
+            challenger_leader, clearly_better, anchor_hash=anchor_hash
+        )
+        self.assertEqual(result["selected_config_hash"], challenger_hash)
+        self.assertTrue(result["challenger_clearly_better"])
+
+        with self.assertRaises(ValueError):
+            select_short_calibration_winner(
+                [{"config_hash": challenger_hash, "primary": 0.1}],
+                clearly_better,
+                anchor_hash=anchor_hash,
+            )
 
 
 class BudgetTests(unittest.TestCase):
@@ -253,11 +340,10 @@ class ConfigurationSamplingTests(unittest.TestCase):
         for item in first:
             for n_genes in (12, 24, 36, 48):
                 make_stage_ga_config(item, 4000)
-            self.assertEqual(item["operator_block_size"], 12)
+            self.assertEqual(item["sbx_gene_probability"], 0.5)
         for name in (
             "lam",
             "tournament_size",
-            "block_inheritance_probability",
             "sbx_eta",
             "mutation_eta",
         ):

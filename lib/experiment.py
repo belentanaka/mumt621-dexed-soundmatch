@@ -78,7 +78,7 @@ MAIN_TARGET_SEED = 20270101
 RUN_MASTER_SEED = 20270201
 DEFAULT_TARGET_SUITE = f"results/targets_main_seed{MAIN_TARGET_SEED}"
 CALIBRATION_REPORT_RELPATH = (
-    "results/ga_calibration_lean_20261226/calibration_report.json"
+    "results/ga_calibration_short_v2_20261228/calibration_report.json"
 )
 DEFAULT_CURVE_BUDGETS = (100, 500, 1000, 2000, 5000, 10000, 15000, 20100)
 

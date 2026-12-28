@@ -43,14 +43,13 @@ from lib.synth import Synth
 # ---------------------------------------------------------------------------
 
 N_TESTS = 4
-FIXED_OPERATOR_BLOCK_SIZE = 12
+FIXED_SBX_GENE_PROBABILITY = 0.5
 
 SEARCH_PARAM_NAMES = (
     "mu",
     "lam",
     "tournament_size",
-    "operator_block_size",
-    "block_inheritance_probability",
+    "sbx_gene_probability",
     "sbx_eta",
     "mutation_eta",
 )
@@ -58,7 +57,6 @@ LHS_PARAM_NAMES = (
     "mu",
     "lam",
     "tournament_size",
-    "block_inheritance_probability",
     "sbx_eta",
     "mutation_eta",
 )
@@ -67,7 +65,6 @@ LEAN_GRIDS: dict[str, tuple[Any, ...]] = {
     "mu": (50, 100, 200),
     "lam": (50, 100, 200, 400),
     "tournament_size": (2, 3, 4, 6),
-    "block_inheritance_probability": (0.0, 0.25, 0.5, 0.75),
     "sbx_eta": (1.0, 2.0, 5.0, 10.0),
     "mutation_eta": (5.0, 10.0, 20.0, 50.0),
 }
@@ -88,6 +85,20 @@ STAGE3_TARGET_INDICES = (0, 1, 2, 3)
 STAGE1_REP_INDICES = (0,)
 STAGE2_REP_INDICES = (0,)
 STAGE3_REP_INDICES = (2,)
+
+# Short calibration plan: focused 3-D grid around the inherited anchor.
+SHORT_FIXED_MU = 100
+SHORT_FIXED_LAM = 50
+SHORT_FIXED_TOURNAMENT_SIZE = 4
+SHORT_SBX_GENE_PROBABILITIES = (0.5, 1.0)
+SHORT_SBX_ETAS = (1.0, 2.0, 5.0)
+SHORT_MUTATION_ETAS = (5.0, 10.0, 20.0)
+SHORT_SCREEN_BUDGET = 4_000
+SHORT_SCREEN_TARGET_INDICES = (0, 1)
+SHORT_SCREEN_REP_INDICES = (0,)
+SHORT_CONFIRM_TOP_N = 2
+SHORT_CONFIRM_TARGET_INDICES = (0, 1, 2, 3)
+SHORT_CONFIRM_REP_INDICES = (0,)
 
 RS_BUDGET = REFERENCE_BUDGET
 RS_TUNE_TARGET_INDICES = (0, 1, 2, 3, 4)
@@ -112,9 +123,24 @@ def plan_constants() -> dict[str, Any]:
     """Return JSON-serializable constants defining the Lean calibration plan."""
     return {
         "n_tests": N_TESTS,
-        "fixed_operator_block_size": FIXED_OPERATOR_BLOCK_SIZE,
+        "fixed_sbx_gene_probability": FIXED_SBX_GENE_PROBABILITY,
         "grids": {
             name: list(values) for name, values in LEAN_GRIDS.items()
+        },
+        "short_calibration": {
+            "fixed_mu": SHORT_FIXED_MU,
+            "fixed_lam": SHORT_FIXED_LAM,
+            "fixed_tournament_size": SHORT_FIXED_TOURNAMENT_SIZE,
+            "sbx_gene_probabilities": list(SHORT_SBX_GENE_PROBABILITIES),
+            "sbx_etas": list(SHORT_SBX_ETAS),
+            "mutation_etas": list(SHORT_MUTATION_ETAS),
+            "screen_budget": SHORT_SCREEN_BUDGET,
+            "screen_target_indices": list(SHORT_SCREEN_TARGET_INDICES),
+            "screen_rep_indices": list(SHORT_SCREEN_REP_INDICES),
+            "confirm_top_n": SHORT_CONFIRM_TOP_N,
+            "confirm_budget": REFERENCE_BUDGET,
+            "confirm_target_indices": list(SHORT_CONFIRM_TARGET_INDICES),
+            "confirm_rep_indices": list(SHORT_CONFIRM_REP_INDICES),
         },
         "stage1_budget": STAGE1_BUDGET,
         "stage2_budget": STAGE2_BUDGET,
@@ -161,11 +187,11 @@ def normalize_search_params(params: Mapping[str, Any]) -> dict[str, Any]:
         "mu": int(params["mu"]),
         "lam": int(params["lam"]),
         "tournament_size": int(params["tournament_size"]),
-        "operator_block_size": int(
-            params.get("operator_block_size", FIXED_OPERATOR_BLOCK_SIZE)
-        ),
-        "block_inheritance_probability": float(
-            params["block_inheritance_probability"]
+        "sbx_gene_probability": float(
+            params.get(
+                "sbx_gene_probability",
+                FIXED_SBX_GENE_PROBABILITY,
+            )
         ),
         "sbx_eta": float(params["sbx_eta"]),
         "mutation_eta": float(params["mutation_eta"]),
@@ -176,13 +202,10 @@ def normalize_search_params(params: Mapping[str, Any]) -> dict[str, Any]:
         lam=normalized["lam"],
         n_gen=1,
         tournament_size=normalized["tournament_size"],
-        operator_block_size=normalized["operator_block_size"],
-        block_inheritance_probability=normalized[
-            "block_inheritance_probability"
-        ],
+        sbx_gene_probability=normalized["sbx_gene_probability"],
         sbx_eta=normalized["sbx_eta"],
         mutation_eta=normalized["mutation_eta"],
-    ).validate(normalized["operator_block_size"])
+    ).validate(1)
     return normalized
 
 
@@ -217,7 +240,7 @@ def format_search_params(params: Mapping[str, Any]) -> str:
     p = normalize_search_params(params)
     return (
         f"mu{p['mu']}_lam{p['lam']}_ts{p['tournament_size']}"
-        f"_p{p['block_inheritance_probability']:.2f}"
+        f"_g{p['sbx_gene_probability']:g}"
         f"_sbx{p['sbx_eta']:g}_mut{p['mutation_eta']:g}"
     )
 
@@ -247,12 +270,11 @@ def make_stage_ga_config(
         lam=p["lam"],
         n_gen=n_gen,
         tournament_size=p["tournament_size"],
-        operator_block_size=p["operator_block_size"],
-        block_inheritance_probability=p["block_inheritance_probability"],
+        sbx_gene_probability=p["sbx_gene_probability"],
         sbx_eta=p["sbx_eta"],
         mutation_eta=p["mutation_eta"],
     )
-    config.validate(p["operator_block_size"])
+    config.validate(1)
     n_evaluations = config.n_evaluations
     if n_evaluations < int(budget_target):
         raise RuntimeError(
@@ -466,7 +488,6 @@ def lhs_search_params(
                 name: columns[name][sample_index]
                 for name in LHS_PARAM_NAMES
             }
-            raw["operator_block_size"] = FIXED_OPERATOR_BLOCK_SIZE
             try:
                 config = normalize_search_params(raw)
             except (ValueError, TypeError):
@@ -536,6 +557,40 @@ def make_stage1_config_entries(master_seed: int) -> list[dict[str, Any]]:
     if len(entries) != STAGE1_TOTAL_CONFIGS:
         raise RuntimeError("unexpected Stage 1 config count")
     return entries
+
+
+def make_short_calibration_config_entries() -> list[dict[str, Any]]:
+    """Build the focused short-calibration grid, with the anchor first."""
+    anchor = anchor_search_params()
+    configs: list[dict[str, Any]] = [anchor]
+    origins = ["anchor"]
+    anchor_key = hyper_key(anchor)
+    for probability in SHORT_SBX_GENE_PROBABILITIES:
+        for sbx_eta in SHORT_SBX_ETAS:
+            for mutation_eta in SHORT_MUTATION_ETAS:
+                params = normalize_search_params(
+                    {
+                        **anchor,
+                        "mu": SHORT_FIXED_MU,
+                        "lam": SHORT_FIXED_LAM,
+                        "tournament_size": SHORT_FIXED_TOURNAMENT_SIZE,
+                        "sbx_gene_probability": probability,
+                        "sbx_eta": sbx_eta,
+                        "mutation_eta": mutation_eta,
+                    }
+                )
+                if hyper_key(params) == anchor_key:
+                    continue
+                configs.append(params)
+                origins.append("short_grid")
+    expected = (
+        len(SHORT_SBX_GENE_PROBABILITIES)
+        * len(SHORT_SBX_ETAS)
+        * len(SHORT_MUTATION_ETAS)
+    )
+    if len(configs) != expected:
+        raise RuntimeError("unexpected short calibration config count")
+    return make_config_entries(configs, origins)
 
 
 def make_stage3_config_entries(
@@ -1610,6 +1665,58 @@ def select_stage3_winner(
     }
 
 
+def select_short_calibration_winner(
+    ranked_entries: Sequence[Mapping[str, Any]],
+    bootstrap_vs_anchor: Mapping[str, Any],
+    *,
+    anchor_hash: str,
+) -> dict[str, Any]:
+    """Select a short-calibration challenger only if it clearly beats anchor."""
+    if not ranked_entries:
+        raise ValueError("ranked_entries must not be empty")
+    leader = ranked_entries[0]
+    leader_hash = str(leader["config_hash"])
+    anchor_entry = next(
+        (
+            entry
+            for entry in ranked_entries
+            if str(entry["config_hash"]) == anchor_hash
+        ),
+        None,
+    )
+    if anchor_entry is None:
+        raise ValueError("anchor configuration is missing from holdout entries")
+
+    paired = bootstrap_vs_anchor.get("paired_differences_vs_reference", {}).get(
+        leader_hash
+    )
+    if leader_hash == anchor_hash:
+        selected_hash = anchor_hash
+        reason = "anchor is the holdout leader"
+        clearly_better = False
+    elif paired is not None and float(paired["ci_high"]) < 0.0:
+        selected_hash = leader_hash
+        reason = (
+            "holdout leader beats anchor with paired 95% CI entirely below 0"
+        )
+        clearly_better = True
+    else:
+        selected_hash = anchor_hash
+        reason = (
+            "holdout leader did not clearly beat anchor; retained anchor"
+        )
+        clearly_better = False
+
+    return {
+        "selected_config_hash": selected_hash,
+        "holdout_leader_hash": leader_hash,
+        "anchor_hash": anchor_hash,
+        "challenger_clearly_better": clearly_better,
+        "leader_vs_anchor": paired,
+        "reason": reason,
+    }
+
+
 def recommended_ga_config(
     selected_search_params: Mapping[str, Any],
     *,
@@ -1625,12 +1732,11 @@ def recommended_ga_config(
         lam=params["lam"],
         n_gen=n_gen,
         tournament_size=params["tournament_size"],
-        operator_block_size=params["operator_block_size"],
-        block_inheritance_probability=params["block_inheritance_probability"],
+        sbx_gene_probability=params["sbx_gene_probability"],
         sbx_eta=params["sbx_eta"],
         mutation_eta=params["mutation_eta"],
     )
-    config.validate(params["operator_block_size"])
+    config.validate(1)
     return {
         "search_params": params,
         "n_gen": int(n_gen),

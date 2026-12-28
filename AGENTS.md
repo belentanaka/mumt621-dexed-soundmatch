@@ -40,12 +40,17 @@ spectral distance computed with auraloss; parameter error is diagnostic only.
   main results separate.
 - Fitness and final evaluation use the same loss configuration. Log
   best-so-far fitness at every evaluation.
-- GA settings are frozen from the Lean calibration campaign
+- The archived v1 GA settings are frozen from the Lean calibration campaign
   (`results/ga_calibration_lean_20261226/calibration_report.json`); the
   main-study budget of 20,100 evaluations was confirmed by the follow-up
   budget check (`results/ga_calibration_budget_check_20261226`). Calibration
   used reserved pilot suites 300 (tune), 666 (holdout), and 999 (budget
-  check).
+  check). That report and those settings apply only to the archived v1
+  block-crossover GA. The current whole-genome SBX GA was checked by a
+  focused short calibration campaign
+  (`results/ga_calibration_short_v2_20261228/calibration_report.json`) that
+  retained the anchor settings; a new main-v1min target suite/campaign is
+  still required before any new main-study run.
 - Main-study metric: report **raw MRSTFT distance only** (lower is better):
   per-target and per-test raw means/medians/SDs, raw GA - RS differences,
   target-cluster bootstrap 95% CIs on raw values, and raw best-so-far MRSTFT
@@ -107,15 +112,17 @@ for the Lean campaign and `GAConfig` defaults are frozen from its report.
 - `lib/ga_search.py`: working `GASearch` over normalized float genomes with
   an injected `evaluate(genome) -> float` objective; it does not render audio
   or decode presets. Implements generational `(mu + lambda)` selection with
-  fixed generations, binary tournament parent selection, independent
-  operator-block inheritance or SBX, and bounded polynomial mutation at
-  probability `1/N`. Initialization is independent uniform sampling in
-  normalized genome space. Every candidate is evaluated and counts toward the
-  budget; duplicate filtering and caching are not applied. `GAConfig`
-  defaults are frozen from the Lean calibration campaign: `mu=100`,
-  `lam=50`, `n_gen=400`, `tournament_size=4`, `operator_block_size=12`,
-  `block_inheritance_probability=0.0`, `sbx_eta=2.0`, `mutation_eta=5.0`
-  (20,100 evaluations).
+  fixed generations, binary tournament parent selection, whole-genome
+  DEAP-compatible bounded SBX (per-gene crossover gate
+  `sbx_gene_probability=0.5`, no operator-block structure), and bounded
+  polynomial mutation at probability `1/N`. Initialization is independent
+  uniform sampling in normalized genome space. Every candidate is evaluated
+  and counts toward the budget; duplicate filtering and caching are not
+  applied. `GAConfig` numerical settings are `mu=100`, `lam=50`,
+  `n_gen=400`, `tournament_size=4`, `sbx_gene_probability=0.5`,
+  `sbx_eta=2.0`, `mutation_eta=5.0` (20,100 evaluations). A short
+  calibration campaign retained the anchor configuration. The archived v1
+  block-wise GA is preserved at tag `main-v1-frozen`.
 - `tests/test_ga_search.py`: unittest suite for the GA using synthetic
   objectives. Run with `PYTHONPATH=. .venv/bin/python -m unittest
   tests.test_ga_search -v`.
@@ -180,22 +187,29 @@ for the Lean campaign and `GAConfig` defaults are frozen from its report.
 - `lib/ga_calibration.py`: working Lean calibration helpers: non-`n_gen`
   search-parameter identity and hashing, deterministic discretized LHS
   sampling over the Lean grids (`mu`, `lam`, `tournament_size`,
-  `block_inheritance_probability`, `sbx_eta`, `mutation_eta`; fixed
-  `operator_block_size=12`), stage budget/rng/cell builders using
+  `sbx_eta`, `mutation_eta`; fixed `sbx_gene_probability=0.5`), stage
+  budget/rng/cell builders using
   `SeedSequence([master_seed, test_idx, target_idx, rep_idx])` common random
   numbers, atomic job/run artifact I/O, spawn-based `ProcessPoolExecutor`
   stage runner with verified `--resume`, uniform random-search baseline jobs,
   paired-cell aggregation, pure-NumPy stratified target-cluster bootstrap,
   curve extraction, Stage 3 winner rule, and final integer config/budget
-  recommendation.
-- `exp/calibrate_ga.py`: working CLI for the Lean GA calibration campaign
-  with commands `smoke`, `rs-baseline`, `stage1`, `stage2`, `stage3`, and
-  `budget-check`. Default suites are reserved pilot suites
-  `results/targets_pilot_seed300` (tuning) and
-  `results/targets_pilot_seed666` (untouched holdout); `budget-check` reads a
-  source calibration report and extends winner + default anchor + uniform RS
-  to larger budgets with exact checkpoint scoring (run on reserved suite 999,
-  max budget 40,000). Default device is `mps` with 8 workers. A root
+  recommendation. Also includes the focused short-calibration plan: an
+  18-config grid over `sbx_gene_probability` (0.5, 1.0), `sbx_eta` (1, 2, 5),
+  and `mutation_eta` (5, 10, 20) with fixed `mu=100`, `lam=50`,
+  `tournament_size=4`, anchored at the default configuration, plus a
+  conservative holdout winner rule that retains the anchor unless the
+  challenger's paired 95% CI excludes zero.
+- `exp/calibrate_ga.py`: working CLI for GA calibration with commands
+  `smoke`, `rs-baseline`, `stage1`, `stage2`, `stage3`, `short-screen`,
+  `short-confirm`, and `budget-check`. Default suites are archived v1 pilot
+  suites; current v1min commands pass explicit `--tune-suite` and
+  `--holdout-suite` paths. `short-screen` runs the 18-config grid at 4,000
+  evaluations on 4 tests × 2 targets; `short-confirm` runs the top 2 plus
+  anchor at 20,100 evaluations on 4 tests × 4 holdout targets and writes
+  `calibration_report.json`. `budget-check` reads a source calibration report
+  and extends winner + default anchor + uniform RS to larger budgets with
+  exact checkpoint scoring. Default device is `mps` with 8 workers. A root
   `manifest.json` records master seed, device, explicit loss spec, plan
   constants, target suite hashes, reserved
   non-main target seeds `[300, 666, 700, 999]`, library versions, git commit,
@@ -274,6 +288,21 @@ for the Lean campaign and `GAConfig` defaults are frozen from its report.
   unmerged on branch `pilot-v2-targets` (`f3f50a3`, `887f3de`). No new
   main-v1min target suite or campaign exists yet; old v1 main study remains
   archived separately.
+- GA implementation updated to whole-genome DEAP-compatible SBX without
+  operator-block crossover. Short calibration completed on fresh v1min
+  pilot suites `results/targets_pilot_v1min_seed20270316` (tune) and
+  `results/targets_pilot_v1min_seed20270315` (holdout), master seed
+  `20261228`, device `mps`, 8 workers. 18-config screening at 4,000
+  evaluations promoted `sbx_gene_probability=1.0` leaders; full-budget
+  holdout confirmation ranked `g1_sbx2_mut5` first (primary 0.21548) but its
+  paired difference vs the `g0.5_sbx2_mut5` anchor (-0.03507) had 95% CI
+  `[-0.10319, 0.01907]` containing zero, so the pre-specified rule retained
+  the anchor. Report written to
+  `results/ga_calibration_short_v2_20261228/calibration_report.json`;
+  `CALIBRATION_REPORT_RELPATH` now points there and experiment preflight
+  passes with the unchanged defaults. Seeds `20270315` and `20270316` are
+  reserved non-main calibration pilots; do not use as main target seeds. No
+  main-v1min target suite or campaign exists yet.
 - There is no dependency manifest or installed package yet. `.venv/` is
   ignored. DEAP remains installed but is no longer used by the project.
 
@@ -333,17 +362,18 @@ regenerating calibration targets and re-verifying the GA configuration.
   Defaults: target suite `results/targets_main_seed20270101`, run master seed
   `20270201`, device `mps`, 8 workers. Isolation is checked against reserved
   pilot suites 300, 666, 700, 999 (override with `--reference-suite`).
-- Run the Lean GA calibration campaign (use a fresh output directory; include
-  `--resume` only to continue an interrupted stage in the same directory):
-  1. `.venv/bin/python exp/calibrate_ga.py smoke --out-dir <DIR>`
-  2. `.venv/bin/python exp/calibrate_ga.py rs-baseline --out-dir <DIR>`
-  3. `.venv/bin/python exp/calibrate_ga.py stage1 --out-dir <DIR>`
-  4. `.venv/bin/python exp/calibrate_ga.py stage2 --out-dir <DIR>`
-  5. `.venv/bin/python exp/calibrate_ga.py stage3 --out-dir <DIR>`
-  Defaults: tune suite `results/targets_pilot_seed300`, holdout suite
-  `results/targets_pilot_seed666`, device `mps`, 8 workers, master seed
-  `20261226`. Stage 3 writes `<DIR>/calibration_report.json`; `GAConfig`
-  defaults should only be changed after reviewing that report.
+- Run the short GA calibration campaign (fresh output directory; explicit
+  v1min suites; include `--resume` only for the same interrupted campaign):
+  1. `exp/calibrate_ga.py smoke`
+  2. `exp/calibrate_ga.py short-screen`
+  3. `exp/calibrate_ga.py short-confirm`
+  Current campaign used out dir `results/ga_calibration_short_v2_20261228`,
+  tune suite `results/targets_pilot_v1min_seed20270316`, holdout suite
+  `results/targets_pilot_v1min_seed20270315`, master seed `20261228`, device
+  `mps`, 8 workers. `short-confirm` writes `<DIR>/calibration_report.json`.
+- Archived Lean GA calibration commands (`smoke`, `rs-baseline`, `stage1`,
+  `stage2`, `stage3`, `budget-check`) remain available with default archived
+  v1 pilot suite paths; their old report is not valid for the current GA.
 - auraloss 0.4.0 provides `MultiResolutionSTFTLoss`, not
   `MultiScaleSTFTLoss`. The final spectral loss is settled to the default
   `MultiResolutionSTFTLoss(sample_rate=44100)` settings recorded in
@@ -365,7 +395,8 @@ regenerating calibration targets and re-verifying the GA configuration.
   RS draws i.i.d. `rng.random(n_genes)` in `[0, 1)` per gene (not native
   integer sampling or Latin hypercube) and evaluates every draw without
   caching or duplicate filtering; main-study RS budget is
-  `GAConfig().n_evaluations` (20,100 for the frozen GA defaults).
+  `GAConfig().n_evaluations` (20,100 for the current provisional GA defaults;
+  this budget must be re-confirmed with the new GA calibration).
 - Seed every run, record the seed, and keep RNG-controlled initialization
   reproducible. For main-study pairing, GA and random search on the same cell
   share `SeedSequence([master_seed, test_idx, target_idx, rep_idx])` entropy
@@ -389,8 +420,9 @@ regenerating calibration targets and re-verifying the GA configuration.
   seeds `300, 666, 700, 999` (with `300` = GA tune, `666` = GA holdout,
   `999` = GA budget check, `700` = pilot) must never be used as the main
   target seed. The exploratory v2/v1min pilot seeds `20270311` (v2 Pilot A),
-  `20270313` (v2b flat), and `20270314` (v1min pilot) are reserved non-main
-  seeds (with holdout `20270312`); never use any as a main target seed. Do not
+  `20270313` (v2b flat), `20270314` (v1min pilot), `20270315` and `20270316`
+  (short-calibration holdout/tune pilots) are reserved non-main seeds (with
+  holdout `20270312`); never use any as a main target seed. Do not
   overwrite v1 target suites or results; any new main target suite requires a
   fresh frozen config, fresh committed main seed, fresh output directory, and
   explicit agreement.
