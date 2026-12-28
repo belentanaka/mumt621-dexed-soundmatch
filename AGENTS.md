@@ -49,8 +49,8 @@ spectral distance computed with auraloss; parameter error is diagnostic only.
   block-crossover GA. The current whole-genome SBX GA was checked by a
   focused short calibration campaign
   (`results/ga_calibration_short_v2_20261228/calibration_report.json`) that
-  retained the anchor settings; a new main-v1min target suite/campaign is
-  still required before any new main-study run.
+  retained the anchor settings; the main-v1min target suite and 320-run
+  campaign have now been completed with those settings.
 - Main-study metric: report **raw MRSTFT distance only** (lower is better):
   per-target and per-test raw means/medians/SDs, raw GA - RS differences,
   target-cluster bootstrap 95% CIs on raw values, and raw best-so-far MRSTFT
@@ -63,9 +63,11 @@ spectral distance computed with auraloss; parameter error is diagnostic only.
   `configs/archive/target_gen_main_v1.json` (`config_version="main-v1"`), seed
   `20270101`, target suite `results/targets_main_seed20270101`, run master seed
   `20270201` (`rep_idx=0..4`), device `mps` with 8 workers. Preserved at tag
-  `main-v1-frozen`. Current canonical generator is v1min; a fresh frozen
-  `main-v1min` config/target seed and 320-run campaign are required for a new
-  main study.
+  `main-v1-frozen`. Current canonical generator is v1min. Current main-v1min
+  study settings: frozen config `configs/target_gen_main_v1min.json`
+  (`config_version="main-v1min"`), target seed `20270401`, target suite
+  `results/targets_main_seed20270401`, run master seed `20270402`
+  (`rep_idx=0..4`), device `mps` with 8 workers.
 
 ## Genome representation
 
@@ -95,8 +97,9 @@ configuration, but the GA genome and rendering path are normalized floats and
 ## Current implementation
 
 The repository is in early development. The main experiment runner, analysis,
-main target suite, and main campaign are complete. GA calibration is complete
-for the Lean campaign and `GAConfig` defaults are frozen from its report.
+main-v1min target suite, and main campaign are complete. GA calibration is
+complete for the Lean and short v1min campaigns, and `GAConfig` defaults are
+frozen from the short v1min calibration report.
 
 - `lib/synth.py`: working `Synth` wrapper around `DexedSynth`. Centralizes
   render constants and exposes `load_patch`, `load_preset`, and `render`.
@@ -169,8 +172,10 @@ for the Lean campaign and `GAConfig` defaults are frozen from its report.
   and `load_target_manifest` remain available. The old full-gate v1 generator
   is archived at git tag `main-v1-frozen`.
 - `configs/target_gen_pilot_v1min.json`: frozen v1min pilot config
-  (`config_version="pilot-v1min"`) embedding the complete v1 prior. Old v1 main
-  config archived at `configs/archive/target_gen_main_v1.json`.
+  (`config_version="pilot-v1min"`) embedding the complete v1 prior.
+  `configs/target_gen_main_v1min.json` is the frozen main config
+  (`config_version="main-v1min"`) with identical prior/gates/strata. Old v1
+  main config archived at `configs/archive/target_gen_main_v1.json`.
 - `exp/generate_targets.py`: canonical v1min target-generation CLI; refuses to
   overwrite an existing output directory and guards reserved seeds.
 - `tests/test_target_quality.py` and `tests/test_target_gen.py`: unittest
@@ -260,7 +265,7 @@ for the Lean campaign and `GAConfig` defaults are frozen from its report.
   `analyze`. `run` has no flags to override budget, GA config, target subset,
   or replicate count; it executes all 320 jobs (or verified-missing jobs with
   `--resume`), then runs analysis. Defaults: target suite
-  `results/targets_main_seed20270101`, run master seed `20270201`, device
+  `results/targets_main_seed20270401`, run master seed `20270402`, device
   `mps`, 8 workers, bootstrap seed `run_master_seed + 9001`.
 - `tests/test_experiment.py` and `tests/test_experiment_analysis.py`:
   unittest suites for job-grid/CRN construction, job-spec and suite isolation,
@@ -290,9 +295,11 @@ for the Lean campaign and `GAConfig` defaults are frozen from its report.
   `results/targets_pilot_v1min_seed20270314` (911/1000, 829/1000, 523/1000,
   480/1000 passed) with smoke in `results/v1min_pilot_smoke_20270314`; user
   approved the v1min target direction. Earlier v2 exploration is archived
-  unmerged on branch `pilot-v2-targets` (`f3f50a3`, `887f3de`). No new
-  main-v1min target suite or campaign exists yet; old v1 main study remains
-  archived separately.
+  unmerged on branch `pilot-v2-targets` (`f3f50a3`, `887f3de`). The frozen
+  main-v1min target suite is `results/targets_main_seed20270401` (seed
+  `20270401`; 899/1000, 823/1000, 503/1000, 458/1000 passed; 32 targets,
+  32 unique native keys, disjoint from all 9 reserved pilot/calibration
+  suites); old v1 main study remains archived separately.
 - GA implementation updated to whole-genome DEAP-compatible SBX without
   operator-block crossover. Short calibration completed on fresh v1min
   pilot suites `results/targets_pilot_v1min_seed20270316` (tune) and
@@ -306,8 +313,17 @@ for the Lean campaign and `GAConfig` defaults are frozen from its report.
   `results/ga_calibration_short_v2_20261228/calibration_report.json`;
   `CALIBRATION_REPORT_RELPATH` now points there and experiment preflight
   passes with the unchanged defaults. Seeds `20270315` and `20270316` are
-  reserved non-main calibration pilots; do not use as main target seeds. No
-  main-v1min target suite or campaign exists yet.
+  reserved non-main calibration pilots and are now included in the code seed
+  guards; do not use them as main target seeds.
+- Main-v1min campaign completed in `results/main_experiment_v1min_20270402`
+  (320 runs, 6,432,000 evaluations, ~2.96 h MPS/8 workers, target suite
+  `results/targets_main_seed20270401`, run master seed `20270402`, git commit
+  `902b1de`, clean working tree; report/CSVs/curves/run.log written; CRN check
+  160 cells max abs diff `0.0`; GA beat RS on 40/40 runs and 8/8 targets in
+  every test). Per-test GA-minus-RS means were test 1
+  `-1.1392 [-1.2315, -1.0393]`, test 2 `-1.3341 [-1.8588, -0.8948]`, test 3
+  `-0.8746 [-1.0607, -0.7178]`, test 4 `-1.1203 [-1.5166, -0.7903]`. Full
+  current test suite: 147 tests pass.
 - There is no dependency manifest or installed package yet. `.venv/` is
   ignored. DEAP remains installed but is no longer used by the project.
 
@@ -353,8 +369,12 @@ regenerating calibration targets and re-verifying the GA configuration.
 - Old v1 main target generation is archived at tag `main-v1-frozen`
   (`configs/target_gen_main_v1.json` now lives at
   `configs/archive/target_gen_main_v1.json` and is not used by the consolidated
-  generator). New `main-v1min` config/seed/target suite will be frozen before
-  any new main campaign.
+  generator). The frozen main-v1min config is
+  `configs/target_gen_main_v1min.json`; its target suite is
+  `results/targets_main_seed20270401` (seed `20270401`).
+  `.venv/bin/python exp/generate_targets.py --seed 20270401 --config
+  configs/target_gen_main_v1min.json --out-dir
+  results/targets_main_seed20270401 --workers 8` reproduces it.
 - Run the main experiment (use a fresh output directory; include `--resume`
   only to continue an interrupted run in the same directory):
   1. `.venv/bin/python exp/run_experiment.py smoke --out-dir <DIR>` (preflight
@@ -364,9 +384,11 @@ regenerating calibration targets and re-verifying the GA configuration.
      `jobs.json`, `main_report.json`, and CSVs/curves)
   3. `.venv/bin/python exp/run_experiment.py analyze --out-dir <DIR>` (recompute
      report/CSVs/curves from completed runs without re-rendering audio)
-  Defaults: target suite `results/targets_main_seed20270101`, run master seed
-  `20270201`, device `mps`, 8 workers. Isolation is checked against reserved
-  pilot suites 300, 666, 700, 999 (override with `--reference-suite`).
+  Defaults: target suite `results/targets_main_seed20270401`, run master seed
+  `20270402`, device `mps`, 8 workers. Isolation is checked against all
+  reserved v1/v2/v1min pilot suites by default (override with
+  `--reference-suite`). The completed main-v1min campaign is
+  `results/main_experiment_v1min_20270402`.
 - Run the short GA calibration campaign (fresh output directory; explicit
   v1min suites; include `--resume` only for the same interrupted campaign):
   1. `exp/calibrate_ga.py smoke`
@@ -440,14 +462,17 @@ regenerating calibration targets and re-verifying the GA configuration.
 - Target suite: old v1 main targets (`configs/archive/target_gen_main_v1.json`,
   seed `20270101`, `results/targets_main_seed20270101`) are archived with tag
   `main-v1-frozen`. Current canonical generator is v1min (v1 priors + v1
-  selection + core-only gates); a fresh frozen `main-v1min` config/committed
-  seed/target suite and 320-run campaign are required before any new main study
-  is reported. Pilot verification suite is seed `20270314` in
-  `results/targets_pilot_v1min_seed20270314`; holdout `20270312` remains
-  untouched.
-- Run seeds and pairing: `run_master_seed=20270201`, `rep_idx=0..4`,
+  selection + core-only gates); the frozen `main-v1min` config is
+  `configs/target_gen_main_v1min.json`, committed target seed `20270401`,
+  target suite `results/targets_main_seed20270401`, and its 320-run campaign
+  is `results/main_experiment_v1min_20270402`. Pilot verification suite is
+  seed `20270314` in `results/targets_pilot_v1min_seed20270314`; holdout
+  `20270312` remains untouched.
+- Run seeds and pairing: `run_master_seed=20270402` for main-v1min
+  (archived v1 used `20270201`), `rep_idx=0..4`,
   `SeedSequence([run_master_seed, test_idx, target_idx, rep_idx])` shared by GA
-  and random search (CRN, no method tag).
+  and random search (CRN, no method tag). Bootstrap seed is
+  `run_master_seed + 9001` (`20279403` for main-v1min).
 - Device: `mps` with 8 workers for both methods, `torch.set_num_threads(1)` per
   worker, locked in campaign manifest.
 - Budget and duplicates: 20,100 evaluations per run for both methods; every
