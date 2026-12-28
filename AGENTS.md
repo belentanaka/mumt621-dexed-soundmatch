@@ -109,6 +109,11 @@ for the Lean campaign and `GAConfig` defaults are frozen from its report.
   `(field, *indices)` keys with partial indexing; `decode` validates normalized
   genomes, quantizes free slots, and preserves frozen slots. Only continuous
   fields in `Preset.SCALES` can be free; categorical fields stay fixed.
+- `tests/test_param_space.py`: unittest suite for `ParamSpace` covering operator
+  genome layout, partial/whole-field freezing, key validation, decode
+  quantization across field scales, fixed-field preservation and isolation,
+  encode projection/clamping, and genome validation. Run with
+  `PYTHONPATH=. .venv/bin/python -m unittest tests.test_param_space -v`.
 - `lib/ga_search.py`: working `GASearch` over normalized float genomes with
   an injected `evaluate(genome) -> float` objective; it does not render audio
   or decode presets. Implements generational `(mu + lambda)` selection with
