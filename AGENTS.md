@@ -1,4 +1,7 @@
-# dexed-soundmatch
+# mumt621-dexed-soundmatch
+
+Renamed from `dexed-soundmatch`; the fixed base preset identifier
+`dexed-soundmatch-base` and archived `results/` artifacts are unchanged.
 
 ## Project goal
 
