@@ -17,7 +17,7 @@ from lib.evaluator import (
     build_mrstft_loss,
     validate_trace_arrays,
 )
-from lib.ga_search import GAConfig, GASearch
+from lib.search_ga import GAConfig, GASearch
 from lib.param_space import ParamSpace
 from lib.synth import Synth
 
@@ -281,7 +281,11 @@ class BestSoFarLoggerTests(unittest.TestCase):
             return float(np.sum((genome - 0.3) ** 2))
 
         n_genes = 24
-        config = GAConfig(mu=6, lam=4, n_gen=3)
+        config = GAConfig(
+            n_evaluations=200,
+            pop_size=10,
+            n_offsprings=10,
+        )
         config.validate(n_genes)
         logger = BestSoFarLogger(objective, config.n_evaluations)
         result = GASearch(

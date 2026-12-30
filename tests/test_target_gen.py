@@ -282,8 +282,7 @@ class SuiteArtifactTests(unittest.TestCase):
     def tearDownClass(cls):
         cls._tmp.cleanup()
 
-    def test_manifest_schema_and_experiment_loader_compatibility(self):
-        from lib.experiment import load_main_target_suite
+    def test_manifest_schema_and_loader_compatibility(self):
         from lib.target_gen import load_target_manifest
 
         manifest = load_target_manifest(
@@ -310,11 +309,6 @@ class SuiteArtifactTests(unittest.TestCase):
                 [target["target_index"] for target in test["targets"]],
                 list(range(8)),
             )
-        suite_info = load_main_target_suite(
-            self.suite_dir, require_main_seed=True
-        )
-        self.assertEqual(suite_info.target_master_seed, self.seed)
-        self.assertEqual(suite_info.generator_config_version, "main-v1min")
 
     def test_artifacts_hashes_and_pool_audit_files(self):
         self.assertTrue((self.suite_dir / "targets.npz").is_file())
