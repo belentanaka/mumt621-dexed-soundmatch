@@ -1,4 +1,4 @@
-"""Tests for target-generation configuration and seed guards."""
+"""Tests for uniform-range target-generation config and seed guards."""
 
 from __future__ import annotations
 
@@ -7,116 +7,157 @@ import json
 from pathlib import Path
 import unittest
 
-from lib.targets.config import TargetGenConfig, validate_seed_for_config
-from lib.targets.quality import QualityConfig
+from lib.targets.config import (
+    RESERVED_PILOT_SEEDS,
+    GateConfig,
+    RangeTable,
+    TargetGenConfig,
+    validate_active_set,
+    validate_seed_for_config,
+)
+
 
 class ConfigAndGuardTests(unittest.TestCase):
-    def test_config_file_matches_default_and_prior_is_v1(self):
-        path = Path("configs/target_gen_pilot_v1min.json")
-        with path.open("r", encoding="utf-8") as handle:
-            data = json.load(handle)
+    def test_pilot_config_file_matches_default(self):
+        path = Path("configs/target_gen_pilot_uniform.json")
+        data = json.loads(path.read_text(encoding="utf-8"))
         config = TargetGenConfig.from_dict(data)
         self.assertEqual(config, TargetGenConfig())
-        self.assertEqual(config.config_version, "pilot-v1min")
-        self.assertEqual(config.quality, QualityConfig())
-        self.assertEqual(config.pool_size, 1000)
+        self.assertEqual(config.config_version, "pilot-uniform")
+        self.assertEqual(config.active_sets, ((0, 1), (0, 1, 2, 3)))
         self.assertEqual(config.n_per_test, 8)
-        archived = json.loads(
-            Path("configs/archive/target_gen_main_v1.json").read_text(
-                encoding="utf-8"
-            )
-        )
-        prior_dict = json.loads(json.dumps(config.prior.to_dict()))
-        for key, value in prior_dict.items():
-            self.assertEqual(value, archived[key], key)
+        self.assertEqual(config.max_candidates, 5000)
+        self.assertEqual(config.ranges, RangeTable())
+        self.assertEqual(config.gate, GateConfig())
         self.assertEqual(
-            list(config.brightness_strata_hz), archived["brightness_strata_hz"]
-        )
-        self.assertEqual(
-            list(config.register_strata_hz), archived["register_strata_hz"]
-        )
-        self.assertNotIn(
-            "active_frame_fraction_min", config.quality.to_dict()
-        )
-        self.assertEqual(
-            set(config.quality.to_dict()),
+            set(config.ranges.to_dict()),
             {
-                "peak_min",
-                "peak_max",
-                "note_rms_min",
-                "dc_offset_max",
-                "carrier_relative_balance_min",
-                "modulator_isolated_tvd_min",
+                "r1",
+                "r2",
+                "r3",
+                "r4",
+                "l1",
+                "l2",
+                "l3",
+                "l4",
+                "output_level",
+                "coarse",
+                "fine",
+                "detune",
             },
         )
+        self.assertEqual(
+            set(config.gate.to_dict()),
+            {"peak_min", "peak_max", "note_rms_min"},
+        )
 
-    def test_main_config_file_is_frozen_v1min_with_main_version(self):
-        path = Path("configs/target_gen_main_v1min.json")
+    def test_main_config_file_uses_main_version(self):
+        path = Path("configs/target_gen_main_uniform.json")
         data = json.loads(path.read_text(encoding="utf-8"))
         main_config = TargetGenConfig.from_dict(data)
-        self.assertEqual(main_config.config_version, "main-v1min")
+        self.assertEqual(main_config.config_version, "main-uniform")
         self.assertEqual(
             main_config,
-            replace(TargetGenConfig(), config_version="main-v1min"),
+            replace(TargetGenConfig(), config_version="main-uniform"),
         )
 
     def test_config_validation_and_roundtrip(self):
         config = TargetGenConfig()
         serialized = json.loads(json.dumps(config.to_dict()))
         self.assertEqual(TargetGenConfig.from_dict(serialized), config)
+
         with self.assertRaises(ValueError):
-            replace(config, config_version="v1min")
+            replace(config, config_version="uniform")
         with self.assertRaises(ValueError):
-            replace(
-                config, unlocking_order_zero_based=(1, 0, 2, 3)
-            )
+            replace(config, active_sets=((1,),))
         with self.assertRaises(ValueError):
-            replace(config, pool_size=4, n_per_test=8)
+            replace(config, active_sets=((0, 1), (0, 1)))
         with self.assertRaises(ValueError):
-            replace(config, brightness_strata_hz=(1400.0, 650.0))
+            replace(config, active_sets=((0, 1), (2, 3)))
         with self.assertRaises(ValueError):
-            replace(config, quality={"peak_min": 0.12})
+            replace(config, n_per_test=0)
+        with self.assertRaises(ValueError):
+            replace(config, max_candidates=4, n_per_test=8)
+        with self.assertRaises(ValueError):
+            replace(config, ranges={"r1": (85, 99)})
+        with self.assertRaises(ValueError):
+            replace(config, gate={"peak_min": 0.12})
+        with self.assertRaises(ValueError):
+            TargetGenConfig.from_dict({"unknown": 1})
+        with self.assertRaises(ValueError):
+            TargetGenConfig.from_dict({"ranges": "bad"})  # type: ignore[arg-type]
+
+    def test_range_table_validation(self):
+        with self.assertRaises(ValueError):
+            replace(RangeTable(), r1=(99, 85))
+        with self.assertRaises(ValueError):
+            replace(RangeTable(), coarse=(1, 32))
+        with self.assertRaises(ValueError):
+            replace(RangeTable(), detune=(0, 15))
+        with self.assertRaises(ValueError):
+            replace(RangeTable(), r1=(85.0, 99))  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            replace(RangeTable(), l1=True)  # type: ignore[arg-type]
+
+        data = RangeTable().to_dict()
+        self.assertEqual(RangeTable.from_dict(data), RangeTable())
+        data["unknown"] = [0, 1]
+        with self.assertRaises(ValueError):
+            RangeTable.from_dict(data)
+        data = RangeTable().to_dict()
+        del data["r1"]
+        with self.assertRaises(ValueError):
+            RangeTable.from_dict(data)
+
+    def test_gate_validation(self):
+        gate = GateConfig()
+        self.assertEqual(GateConfig.from_dict(gate.to_dict()), gate)
+        with self.assertRaises(ValueError):
+            replace(gate, peak_min=0.96, peak_max=0.5)
+        with self.assertRaises(ValueError):
+            replace(gate, peak_max=1.2)
+        with self.assertRaises(ValueError):
+            replace(gate, note_rms_min=-0.1)
+        with self.assertRaises(ValueError):
+            replace(gate, peak_min=True)
+        with self.assertRaises(ValueError):
+            GateConfig.from_dict({"peak_min": 0.12})
+        with self.assertRaises(ValueError):
+            GateConfig.from_dict({**gate.to_dict(), "extra": 1.0})
+
+    def test_active_set_validation(self):
+        self.assertEqual(validate_active_set([1, 0]), (0, 1))
+        self.assertEqual(validate_active_set((3, 2, 1, 0)), (0, 1, 2, 3))
+        for invalid in ((), (1,), (3,), (0, 0), (4,), (-1,)):
+            with self.assertRaises(ValueError):
+                validate_active_set(invalid)
+        with self.assertRaises(ValueError):
+            validate_active_set((True, 0))
 
     def test_seed_guards(self):
-        for seed in (300, 666, 700, 999, 20270101):
+        for seed in (300, 666, 700, 999, 20270101, 20270401):
             with self.assertRaises(ValueError):
-                validate_seed_for_config(seed, "pilot-v1min")
+                validate_seed_for_config(seed, "pilot-uniform")
             with self.assertRaises(ValueError):
-                validate_seed_for_config(seed, "main-v1min")
-        for seed in (
-            20270311,
-            20270312,
-            20270313,
-            20270314,
-            20270315,
-            20270316,
-            20270399,
-        ):
-            self.assertEqual(
-                validate_seed_for_config(seed, "pilot-v1min"), seed
-            )
-        for seed in (
-            20270311,
-            20270312,
-            20270313,
-            20270314,
-            20270315,
-            20270316,
-        ):
+                validate_seed_for_config(seed, "main-uniform")
+        for seed in RESERVED_PILOT_SEEDS:
+            self.assertEqual(validate_seed_for_config(seed, "pilot-uniform"), seed)
             with self.assertRaises(ValueError):
-                validate_seed_for_config(seed, "main-v1min")
+                validate_seed_for_config(seed, "main-uniform")
+        self.assertIn(20270601, RESERVED_PILOT_SEEDS)
+        self.assertIn(20270602, RESERVED_PILOT_SEEDS)
         self.assertEqual(
-            validate_seed_for_config(20270401, "main-v1min"), 20270401
+            validate_seed_for_config(20270999, "main-uniform"), 20270999
         )
         self.assertEqual(
-            validate_seed_for_config(20270399, "main-v1min"), 20270399
+            validate_seed_for_config(20270999, "pilot-uniform"), 20270999
         )
         with self.assertRaises(ValueError):
             validate_seed_for_config(123, "other-version")
         with self.assertRaises(ValueError):
-            validate_seed_for_config(-1, "pilot-v1min")
+            validate_seed_for_config(-1, "pilot-uniform")
         with self.assertRaises(ValueError):
-            validate_seed_for_config(True, "pilot-v1min")
+            validate_seed_for_config(True, "pilot-uniform")
 
 
 if __name__ == "__main__":

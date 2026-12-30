@@ -1,22 +1,9 @@
-"""Deterministic v1min target-preset generation for the operator-unlocking study.
-
-The generator keeps the frozen v1 role-based native priors and v1 diversity
-selection pipeline, but applies the core-only v1min gate stack:
-
-* structural output-level legality,
-* peak 0.12-0.95,
-* held-note RMS >= 0.02 (no upper bound),
-* DC offset <= 0.005,
-* relative active-carrier balance >= 0.30,
-* isolated-stack modulator spectral TVD >= 0.08.
-
-Main targets must be generated once from a frozen config and seed into a fresh
-output directory; pilot runs must use separate non-main seeds and directories.
-"""
+"""Uniform-range target generation, manifests, and schema-v2 artifacts."""
 
 from __future__ import annotations
 
-from dataclasses import asdict
+from collections import Counter
+from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -31,19 +18,81 @@ import numpy as np
 
 from lib.base_preset import base_preset_hash, make_base_preset
 from lib.param_space import ParamSpace
+from lib.synth import Synth
 from lib.targets.config import (
     RESERVED_PILOT_SEEDS,
+    GateConfig,
     TargetGenConfig,
+    validate_active_set,
     validate_seed_for_config,
 )
-from lib.targets.evaluation import evaluate_pool
-from lib.targets.quality import (
-    RenderSpec,
-    SynthRenderer,
-    assess_preset,
-    validate_active_set,
+from lib.targets.sampling import (
+    candidate_rng,
+    native_key,
+    sample_native_preset,
 )
-from lib.targets.selection import select_targets, summarize_pool
+
+
+class TargetGenerationError(RuntimeError):
+    """Raised when candidates cannot supply the requested valid targets."""
+
+
+@dataclass(frozen=True)
+class RenderSpec:
+    """Fixed render settings copied from ``Synth`` constants."""
+
+    sample_rate: int
+    midi_note: int
+    velocity: int
+    note_duration: float
+    render_duration: float
+
+    @classmethod
+    def from_synth(cls) -> "RenderSpec":
+        return cls(
+            sample_rate=Synth.SAMPLE_RATE,
+            midi_note=Synth.MIDI_NOTE,
+            velocity=Synth.VELOCITY,
+            note_duration=Synth.NOTE_DURATION,
+            render_duration=Synth.RENDER_DURATION,
+        )
+
+    @property
+    def note_samples(self) -> int:
+        return int(self.sample_rate * self.note_duration)
+
+    @property
+    def sample_count(self) -> int:
+        return int(self.sample_rate * self.render_duration)
+
+
+def assess_audio(
+    audio: np.ndarray,
+    spec: RenderSpec,
+    gate: GateConfig,
+) -> tuple[tuple[str, ...], dict[str, float] | None]:
+    """Apply the finite/peak/held-note-RMS gate to one render."""
+    x = np.asarray(audio, dtype=np.float64)
+    if x.ndim != 1 or len(x) != spec.sample_count:
+        raise ValueError(
+            f"expected one-dimensional audio of length {spec.sample_count}, "
+            f"got shape {x.shape}"
+        )
+    if not np.all(np.isfinite(x)):
+        return ("nonfinite",), None
+
+    peak = float(np.max(np.abs(x))) if x.size else 0.0
+    note = x[: spec.note_samples]
+    note_rms = float(np.sqrt(np.mean(note**2))) if note.size else 0.0
+    failures: list[str] = []
+    if peak < float(gate.peak_min):
+        failures.append("peak_low")
+    if peak > float(gate.peak_max):
+        failures.append("peak_high")
+    if note_rms < float(gate.note_rms_min):
+        failures.append("note_rms_low")
+    return tuple(failures), {"peak": peak, "note_rms": note_rms}
+
 
 def compute_mrstft_diagnostics(
     audios: list[np.ndarray],
@@ -88,7 +137,7 @@ def load_target_manifest(
     manifest_path = Path(out_dir) / "manifest.json"
     with manifest_path.open("r", encoding="utf-8") as handle:
         manifest = json.load(handle)
-    if manifest.get("schema_version") != 1:
+    if manifest.get("schema_version") not in (1, 2):
         raise ValueError(
             f"unsupported target manifest schema version: "
             f"{manifest.get('schema_version')!r}"
@@ -122,7 +171,6 @@ def _write_wav_pcm16(path: Path, audio: np.ndarray, sample_rate: int) -> None:
 
 def _validate_generation_args(
     master_seed: int,
-    workers: int,
     out_dir: Path | None,
 ) -> None:
     if (
@@ -131,12 +179,6 @@ def _validate_generation_args(
         or int(master_seed) < 0
     ):
         raise ValueError("master_seed must be a non-negative integer")
-    if (
-        isinstance(workers, (bool, np.bool_))
-        or not isinstance(workers, (int, np.integer))
-        or int(workers) <= 0
-    ):
-        raise ValueError("workers must be a positive integer")
     if out_dir is not None and out_dir.exists():
         raise FileExistsError(f"output path already exists: {out_dir}")
 
@@ -146,21 +188,18 @@ def generate_target_suite(
     config: TargetGenConfig | None = None,
     out_dir: str | os.PathLike[str] | None = None,
     *,
-    workers: int = 1,
     include_mrstft_diagnostics: bool = True,
 ) -> dict[str, Any]:
-    """Generate all v1min targets and optionally write artifacts atomically."""
+    """Generate uniform-range targets and optionally write artifacts atomically."""
     if config is None:
         config = TargetGenConfig()
     seed = validate_seed_for_config(master_seed, config.config_version)
     output_path = Path(out_dir) if out_dir is not None else None
-    _validate_generation_args(seed, workers, output_path)
+    _validate_generation_args(seed, output_path)
 
     base = make_base_preset()
     spec = RenderSpec.from_synth()
-    renderer = SynthRenderer()
-    if renderer.spec != spec:
-        raise RuntimeError("renderer and analysis render specs differ")
+    synth = Synth()
     for active in config.active_sets:
         validate_active_set(active)
 
@@ -180,87 +219,96 @@ def generate_target_suite(
 
     try:
         manifest: dict[str, Any] = {
-            "schema_version": 1,
+            "schema_version": 2,
             "generated_at_utc": datetime.now(timezone.utc).isoformat(),
             "generator_config": config.to_dict(),
             "master_seed": int(seed),
             "base_preset_sha256": base_preset_hash(base),
             "render_spec": asdict(spec),
-            "unlocking_order_proposal": [
-                op + 1 for op in config.unlocking_order_zero_based
-            ],
-            "unlocking_order_zero_based": list(config.unlocking_order_zero_based),
-            "gate_set": config.quality.to_dict(),
+            "gate_set": config.gate.to_dict(),
             "reserved_pilot_seeds": list(RESERVED_PILOT_SEEDS),
             "tests": [],
         }
-        pool_summary: dict[str, Any] = {}
-        pool_candidates: dict[str, Any] = {}
         npz_arrays: dict[str, np.ndarray] = {}
 
-        for test_number, raw_active in enumerate(config.active_sets, start=1):
-            active = validate_active_set(raw_active)
-            test_label = f"test_{test_number:02d}"
-            outcomes = evaluate_pool(seed, active, config, int(workers))
-            selected, n_unique = select_targets(outcomes, active, config)
-            summary = summarize_pool(outcomes, selected, config, n_unique)
-            pool_summary[test_label] = summary
-            selected_indices = {item.candidate_index for item in selected}
-            pool_candidates[test_label] = [
-                item.audit_dict(
-                    selected=item.candidate_index in selected_indices
-                )
-                for item in outcomes
-            ]
-
+        for active in config.active_sets:
+            label = f"test_{len(active):02d}"
             space = ParamSpace.for_operators(base, active)
             if space.n_params != 12 * len(active):
                 raise RuntimeError("unexpected ParamSpace size")
+
+            selected: list[dict[str, Any]] = []
+            seen_keys: set[tuple[int, ...]] = set()
+            failure_counts: Counter[str] = Counter()
+            index = 0
+            evaluated = 0
+            while len(selected) < config.n_per_test:
+                if index >= config.max_candidates:
+                    raise TargetGenerationError(
+                        f"only {len(selected)} of {config.n_per_test} valid unique "
+                        f"targets for active set {active} after {evaluated} "
+                        "candidates"
+                    )
+                candidate_index = index
+                index += 1
+                evaluated = index
+
+                rng = candidate_rng(seed, active, candidate_index)
+                sampled = sample_native_preset(active, rng, config.ranges)
+                genome = space.encode(sampled).astype(np.float32, copy=False)
+                preset = space.decode(genome)
+                if not np.array_equal(space.encode(preset), genome):
+                    raise RuntimeError(
+                        "target genome failed exact encode/decode round-trip"
+                    )
+
+                synth.load_preset(preset)
+                audio = np.asarray(synth.render(), dtype=np.float32)
+                failures, metrics = assess_audio(audio, spec, config.gate)
+                if failures:
+                    for failure in failures:
+                        failure_counts[failure] += 1
+                    continue
+
+                key = native_key(preset, active)
+                if key in seen_keys:
+                    failure_counts["duplicate"] += 1
+                    continue
+
+                synth.load_preset(preset)
+                audio_repeat = np.asarray(synth.render(), dtype=np.float32)
+                if not np.array_equal(audio, audio_repeat):
+                    raise RuntimeError(
+                        "repeated target render is not bit-identical"
+                    )
+
+                seen_keys.add(key)
+                selected.append(
+                    {
+                        "source_candidate_index": candidate_index,
+                        "genome": genome,
+                        "preset": preset,
+                        "native_key": key,
+                        "audio": audio,
+                        "metrics": metrics,
+                    }
+                )
 
             canonical_targets: list[dict[str, Any]] = []
             target_genomes: list[np.ndarray] = []
             target_preset_arrays: list[np.ndarray] = []
             target_audios: list[np.ndarray] = []
-
-            for target_index, outcome in enumerate(selected):
-                if outcome.genome is None:
-                    raise RuntimeError("selected target has no genome")
-                genome = np.asarray(outcome.genome, dtype=np.float32)
-                if genome.shape != (space.n_params,):
-                    raise RuntimeError("selected target genome has wrong shape")
-                preset = space.decode(genome)
-                reencoded = space.encode(preset)
-                if not np.array_equal(reencoded, genome):
-                    raise RuntimeError(
-                        "target genome failed exact encode/decode round-trip"
-                    )
-
-                audio = np.asarray(renderer.render(preset), dtype=np.float32)
-                audio_repeat = np.asarray(
-                    renderer.render(preset), dtype=np.float32
-                )
-                if not np.array_equal(audio, audio_repeat):
-                    raise RuntimeError(
-                        "repeated target render is not bit-identical"
-                    )
+            for target_index, item in enumerate(selected):
+                genome = np.asarray(item["genome"], dtype=np.float32)
+                preset = item["preset"]
+                audio = np.asarray(item["audio"], dtype=np.float32)
+                if audio.shape != (spec.sample_count,):
+                    raise RuntimeError("selected target audio has wrong shape")
                 audio_hash = hashlib.sha256(
                     np.ascontiguousarray(audio, dtype=np.float32).tobytes(
                         order="C"
                     )
                 ).hexdigest()
-                if audio_hash != outcome.audio_sha256:
-                    raise RuntimeError(
-                        "selected target audio hash differs from pool audio hash"
-                    )
-
-                assessment = assess_preset(
-                    renderer, preset, active, spec, config.quality
-                )
-                if not assessment.passed:
-                    raise RuntimeError(
-                        "selected target failed canonical re-validation: "
-                        f"{assessment.failures}"
-                    )
 
                 target_genomes.append(genome)
                 target_preset_arrays.append(
@@ -269,7 +317,7 @@ def generate_target_suite(
                 target_audios.append(audio)
 
                 if audio_dir is not None:
-                    stem = f"{test_label}_target_{target_index:02d}"
+                    stem = f"{label}_target_{target_index:02d}"
                     np.save(audio_dir / f"{stem}.npy", audio)
                     _write_wav_pcm16(
                         audio_dir / f"{stem}.wav", audio, spec.sample_rate
@@ -279,63 +327,62 @@ def generate_target_suite(
                     {
                         "target_index": target_index,
                         "source_candidate_index": int(
-                            outcome.candidate_index
+                            item["source_candidate_index"]
                         ),
                         "genome": [float(v) for v in genome],
                         "preset_array": [
                             float(v) for v in preset.to_array()
                         ],
-                        "native_key": [int(v) for v in outcome.native_key],
+                        "native_key": [int(v) for v in item["native_key"]],
                         "audio_sha256": audio_hash,
-                        "metrics": assessment.to_dict(),
+                        "metrics": {
+                            **item["metrics"],
+                            "passed": True,
+                            "failures": [],
+                        },
                     }
                 )
 
             diagnostics: dict[str, Any] | None = None
             if include_mrstft_diagnostics:
                 diagnostics = compute_mrstft_diagnostics(target_audios, spec)
-                for index, value in enumerate(
+                for target_index, value in enumerate(
                     diagnostics["mr_stft_silence_to_target"]
                 ):
-                    canonical_targets[index]["mr_stft_silence_to_target"] = float(
-                        value
-                    )
+                    canonical_targets[target_index][
+                        "mr_stft_silence_to_target"
+                    ] = float(value)
 
-            genome_array = np.stack(target_genomes, axis=0).astype(np.float32)
-            preset_array = np.stack(target_preset_arrays, axis=0).astype(np.float32)
-            npz_arrays[f"{test_label}_genomes"] = genome_array
-            npz_arrays[f"{test_label}_preset_arrays"] = preset_array
+            npz_arrays[f"{label}_genomes"] = np.stack(
+                target_genomes, axis=0
+            ).astype(np.float32)
+            npz_arrays[f"{label}_preset_arrays"] = np.stack(
+                target_preset_arrays, axis=0
+            ).astype(np.float32)
 
-            test_record: dict[str, Any] = {
-                "test_number": test_number,
-                "label": test_label,
-                "active_ops_zero_based": list(active),
-                "active_ops_proposal": [op + 1 for op in active],
-                "n_params": int(space.n_params),
-                "pool_size": int(config.pool_size),
-                "n_passed": int(summary["n_passed"]),
-                "n_unique_passed": int(n_unique),
-                "failure_counts": summary["failure_counts"],
-                "targets": canonical_targets,
-                "mr_stft_symmetric_pairwise": (
-                    diagnostics["mr_stft_symmetric_pairwise"]
-                    if diagnostics is not None
-                    else None
-                ),
-            }
-            manifest["tests"].append(test_record)
+            manifest["tests"].append(
+                {
+                    "test_number": int(len(active)),
+                    "label": label,
+                    "active_ops_zero_based": list(active),
+                    "active_ops_proposal": [op + 1 for op in active],
+                    "n_params": int(space.n_params),
+                    "n_selected": len(selected),
+                    "n_passed": len(selected),
+                    "n_candidates_evaluated": int(evaluated),
+                    "failure_counts": dict(sorted(failure_counts.items())),
+                    "targets": canonical_targets,
+                    "mr_stft_symmetric_pairwise": (
+                        diagnostics["mr_stft_symmetric_pairwise"]
+                        if diagnostics is not None
+                        else None
+                    ),
+                }
+            )
 
         if temp_root is not None:
             with (temp_root / "targets.npz").open("wb") as handle:
                 np.savez_compressed(handle, **npz_arrays)
-            with (temp_root / "pool_summary.json").open(
-                "w", encoding="utf-8"
-            ) as handle:
-                json.dump(pool_summary, handle, indent=2)
-            with (temp_root / "pool_candidates.json").open(
-                "w", encoding="utf-8"
-            ) as handle:
-                json.dump(pool_candidates, handle, indent=2)
             with (temp_root / "manifest.json").open(
                 "w", encoding="utf-8"
             ) as handle:

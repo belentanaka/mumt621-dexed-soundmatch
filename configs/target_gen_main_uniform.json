@@ -1,0 +1,28 @@
+{
+  "config_version": "main-uniform",
+  "active_sets": [
+    [0, 1],
+    [0, 1, 2, 3]
+  ],
+  "n_per_test": 8,
+  "max_candidates": 5000,
+  "ranges": {
+    "r1": [85, 99],
+    "r2": [35, 75],
+    "r3": [35, 75],
+    "r4": [55, 90],
+    "l1": [90, 99],
+    "l2": [70, 99],
+    "l3": [55, 95],
+    "l4": [0, 3],
+    "output_level": [70, 99],
+    "coarse": [1, 3],
+    "fine": [0, 15],
+    "detune": [4, 10]
+  },
+  "gate": {
+    "peak_min": 0.12,
+    "peak_max": 0.95,
+    "note_rms_min": 0.02
+  }
+}
