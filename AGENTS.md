@@ -327,6 +327,17 @@ frozen from the short v1min calibration report.
   `-1.1392 [-1.2315, -1.0393]`, test 2 `-1.3341 [-1.8588, -0.8948]`, test 3
   `-0.8746 [-1.0607, -0.7178]`, test 4 `-1.1203 [-1.5166, -0.7903]`. Full
   current test suite: 147 tests pass.
+- Class report implemented in `report/`: non-anonymous ISMIR-style paper
+  adapted from the official archived ISMIR 2025 LaTeX template
+  (`ismir/paper_templates_archive/2025/latex`). `report/ismir.sty` removes
+  only the ISMIR proceedings running header and copyright/license block;
+  `main.tex` compiles without the `submission` option. `report/build.sh`
+  regenerates tables/plot CSVs from the frozen main-v1min analysis via
+  `report/build_artifacts.py` and compiles `report/main.pdf` (7 pages:
+  6 main-content pages plus references). Figures are TikZ/pgfplots; result
+  tables, macros, and plot data are generated from frozen artifacts rather
+  than hand-typed. LaTeX intermediates are ignored; report source, generated
+  data/tables, and compiled PDF are intended to be tracked.
 - There is no dependency manifest or installed package yet. `.venv/` is
   ignored. DEAP remains installed but is no longer used by the project.
 

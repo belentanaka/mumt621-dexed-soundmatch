@@ -1,0 +1,245 @@
+% -----------------------------------------------
+% ISMIR 2025 class report, adapted from the official template:
+% https://github.com/ismir/paper_templates_archive/tree/master/2025/latex
+%
+% Class-specific changes:
+%   * no `submission` option (non-anonymous report)
+%   * ISMIR proceedings running header removed in ismir.sty
+%   * ISMIR copyright/license block removed in ismir.sty
+% -----------------------------------------------
+
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{ismir}
+\usepackage{amsmath,cite,url}
+\usepackage{graphicx}
+\usepackage{color}
+\usepackage{booktabs}
+\usepackage{microtype}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage{pgfplots}
+\usepgfplotslibrary{groupplots}
+\pgfplotsset{compat=1.18}
+
+\definecolor{gaBlue}{RGB}{0,114,178}
+\definecolor{rsOrange}{RGB}{213,94,0}
+
+\pgfplotsset{
+  gaStyle/.style={
+    color=gaBlue,
+    line width=0.85pt,
+    solid,
+    no markers
+  },
+  rsStyle/.style={
+    color=rsOrange,
+    line width=0.85pt,
+    dashed,
+    dash pattern=on 3pt off 2pt,
+    no markers
+  },
+  targetStyle/.style={
+    color=black!75,
+    only marks,
+    mark=*,
+    mark size=2.2pt
+  }
+}
+
+\title{Genetic Algorithm for Sound Matching of Dexed FM Synthesizer Patches}
+
+\oneauthor
+  {Belen Tanaka}
+  {McGill University\\ \texttt{belen.tanaka@mail.mcgill.ca}}
+
+\def\authorname{B. Tanaka}
+
+\input{tables/macros}
+
+\sloppy
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Frequency modulation (FM) synthesizers can produce a wide range of timbres from a compact parameter set, but recovering parameters that reproduce a target sound is a nonlinear inverse problem with many discrete choices. We study how the number of active operators in the Dexed FM synthesizer affects a genetic algorithm's ability to match target sounds under a fixed evaluation budget. Using a normalized, quantized genome, we unlock operators one at a time in a fixed DX7 routing algorithm, yielding four tests with increasing parameter space complexity. Across 320 runs, the genetic algorithm attains a lower raw multiresolution STFT loss than random search on every paired run and every target. Mean GA-minus-random differences range from $-0.875$ to $-1.334$, and all target-cluster bootstrap 95\% confidence intervals exclude zero. Average loss increases with the number of active operators, while the relative GA advantage shows no clear monotonic change. Evolutionary search thus remains effective as FM models grow while random search remains far behind.
+\end{abstract}
+
+\section{Introduction}\label{sec:introduction}
+
+Frequency modulation (FM) synthesis produces harmonically rich spectra by modulating one sinusoidal oscillator with another \cite{chowning1973}. The Yamaha DX7 turned this principle into a widely used digital synthesizer whose six operators can be arranged in multiple routings and controlled by envelopes, output levels, frequency ratios, and detuning. Software emulations such as Dexed make the same parameter space available for offline experiments \cite{dexed}. The resulting timbral range is large even though a patch is specified by a modest number of integers.
+
+Finding a patch that matches a target sound---sound matching---is difficult. The map from parameters to audio is nonlinear and non-injective, output level and modulation index interact, and envelope behavior depends on many coupled rates and levels. Even with a fixed routing, different parameter combinations can produce similar spectra. Early work used genetic algorithms to fit FM parameters to instrument tones \cite{horner1993,horner1996,horner2003}, and subsequent studies have explored evolutionary, quality-diversity, and learned or differentiable approaches to synthesizer programming \cite{yeeking2011,yeeking2018,masuda2021dq,chen2022sound2synth,caspe2022ddx7}.
+
+An issue that is both practical and scientific is how model capacity affects search. Adding an operator expands the set of free parameters and also changes the expressive role of the patch: a single carrier can only produce a sine-like tone with an amplitude envelope, whereas additional operators enable modulation sidebands and a second carrier. It is unclear whether an evolutionary search retains its advantage over a weak but honest baseline as operators are unlocked, especially when both methods receive the same evaluation budget. A comparison with random search is important because it isolates the contribution of selection and variation from the benefit of simply exploring the parameter space.
+
+We address this question with a controlled experiment on DX7 algorithm~1 (algorithm~0 in dexed-py). Operators 1--4 are unlocked one at a time, giving four nested tests with 12, 24, 36, and 48 free parameters. Each test has eight targets produced by the same frozen target generator, and each target is optimized from five common-random-number seeds with both a generational genetic algorithm (GA) and uniform random search (RS). Every run receives 20,100 evaluations, and success is measured by raw multiresolution STFT (MRSTFT) distance only. The resulting design contains \TotalRuns{} runs and \TotalEvaluations{} candidate evaluations.
+
+The comparison is clear: the GA reaches lower MRSTFT loss than random search on all 160 paired runs and all 32 targets, and every per-test bootstrap confidence interval for the GA-minus-random difference excludes zero. Average loss is higher for the larger model classes, but the relative GA advantage has no significant monotonic trend across operator counts. We make three contributions: (i)~a fixed-routing operator-unlocking protocol that changes active-operator count while keeping all other synthesizer settings fixed; (ii)~a budget-matched, common-random-number comparison of GA and random search with target-cluster bootstrap inference; and (iii)~evidence that evolutionary FM sound matching remains effective up to 48 active parameters while random search remains far behind.
+
+\section{Background and Related Work}\label{sec:related}
+
+\subsection{FM Sound Matching and Synthesizer Programming}
+
+FM synthesis was introduced as a digital sound-synthesis method by Chowning \cite{chowning1973}. The DX7 exposed six operators and a set of fixed routings to musicians; each operator has an envelope, an output level, frequency controls, and detuning, while knobs such as feedback and LFO are global. The patch is compact, but the acoustic effect of changing one parameter depends strongly on the others.
+
+Automatic FM matching has a long history. Horner et al.\ used genetic algorithms to fit FM parameters to instrument tones \cite{horner1993}, and Horner later studied double-modulator matching and auto-programmable FM and wavetable synthesizers \cite{horner1996,horner2003}. Yee-King surveyed automatic synthesizer programming and later compared deep networks with other techniques for programming VST synthesizers \cite{yeeking2011,yeeking2018}. More recent work has framed sound matching as optimization with differentiable digital signal processing \cite{masuda2021dq,masuda2023jip,hayes2024review}, as parameter estimation with learned models \cite{chen2022sound2synth}, or as differentiable FM synthesis \cite{caspe2022ddx7}. These directions are complementary to the present study. Differentiable methods require a differentiable synthesis path or a relaxation of discrete choices, whereas we study a gradient-free search over the quantized parameters of a legacy FM machine.
+
+Our question is narrower than \emph{which synthesizer programmer is best}. We fix the routing, pitch, velocity, duration, and loss, and vary only how many operators are active. We also compare the GA with a budget-matched random-search baseline rather than with a weak or differently budgeted reference. This isolates whether selection and variation add value as the genome grows from 12 to 48 parameters.
+
+\subsection{Genetic Algorithms and Variation Operators}
+
+Genetic algorithms maintain a population of candidate solutions and iteratively select, recombine, and mutate them \cite{holland1975,goldberg1989}. Tournament selection is a common and inexpensive selection scheme \cite{goldberg1991selection}. For continuous variables, simulated binary crossover (SBX) constructs children around two parents with a spread controlled by a distribution index \cite{deb1995sbx}, while polynomial mutation perturbs individual variables with a bounded, polynomial-shaped distribution \cite{deb1996geneas}. The implementation used here follows the corresponding operators in DEAP \cite{fortin2012deap}, including DEAP-compatible per-gene SBX semantics, but the experiment does not call DEAP at run time.
+
+We optimize a normalized genome rather than native DX7 integers. Each active operator contributes 12 genes in $[0,1]$, and decoding quantizes each gene according to its native scale. This keeps all continuous fields on a comparable scale for crossover and mutation, while retaining the discrete parameter grid of the instrument. Because distinct normalized genomes can quantize to the same native preset, we count and evaluate every candidate without fitness caching or duplicate filtering.
+
+\subsection{Spectral Distance}
+
+We use the multi-resolution STFT loss implemented in auraloss \cite{steinmetz2020auraloss} and motivated by multi-resolution spectrogram losses in neural audio generation \cite{yamamoto2020parallel}. The loss combines spectral convergence and log-magnitude terms over several STFT resolutions. It is lower for more similar spectra, but it is not a perceptual rating: two sounds with similar losses can differ in ways that listeners notice.
+
+For a candidate signal $x$ and target $y$, we pass the candidate first and the target second, as the spectral-convergence term divides by the target magnitude and the loss is asymmetric for silent inputs. All results in this report are raw MRSTFT distances. A silence-to-target normalization was used only in earlier validation and calibration checks and is not applied to the main-study metric.
+
+\section{Experimental Design}\label{sec:design}
+
+\subsection{Fixed Synthesizer Configuration and Genome}
+
+All experiments use DX7 algorithm~1 in Dexed. The complete routing is shown in Figure~\ref{fig:design}: operators 1 and 3 are carriers, operator 2 modulates operator 1, and operators 6, 5, and 4 form a chain that terminates at carrier 3. Feedback and all LFO depths are zero. The base preset fixes transpose, key sync, pitch envelope, operator sensitivities, keyboard scaling, and frequency mode. All six operators start at output level zero; active operators receive all 12 evolvable fields from the genome.
+
+Operators 1--4 are the only operators ever unlocked. Operators 5 and 6 are fixed silent in every test. Zeroing only operator~6 would not be enough, because operator~5 can modulate operator~4 in this routing; the entire tail above operator~4 is therefore disabled. Feedback is set to zero, so there is no self-modulation path into the silent chain.
+
+Each active operator contributes four envelope rates, four envelope levels, output level, coarse frequency, fine frequency, and detune, for 12 free parameters per operator. A normalized gene $g\in[0,1]$ is decoded to native DX7 units by
+\begin{equation}\label{eq:quantize}
+  \hat{g} = \operatorname{clamp}\bigl(\operatorname{round}(g \cdot S),\,0,\,S\bigr),
+\end{equation}
+where $S$ is the field's native scale. Envelope values and output level use $S=99$, coarse frequency uses $S=31$, fine frequency uses $S=99$, and detune uses $S=14$. Categorical fields such as algorithm, frequency mode, and scaling curves are never free. Multiple normalized genomes may therefore decode to the same preset; this is accepted, and no candidate is deduplicated.
+
+\subsection{Operator-Unlocking Tests and Targets}\label{subsec:targets}
+
+The four tests unlock proposal operators 1, 2, 3, and 4 in that order. As shown in the right panel of Figure~\ref{fig:design}, Test~1 activates only carrier~1, which necessarily produces a sine-like tone with an amplitude envelope. Test~2 activates the complete pair $2\rightarrow1$. Test~3 adds unmodulated carrier~3, and Test~4 adds operator~4 to complete the second pair $4\rightarrow3$. The genome dimensions are therefore 12, 24, 36, and 48.
+
+\begin{figure*}[t]
+  \centering
+  \input{figures/design}
+  \caption{DX7 algorithm~1 and the four nested active-operator tests. Left: routing of the six operators. Dark nodes are carriers, light nodes are modulators, and dashed nodes are fixed silent. Operators 5 and 6 are always silent and feedback is zero. Right: the active operators in each test. Every active operator contributes 12 evolvable genes, giving 12, 24, 36, and 48 free parameters.}
+  \label{fig:design}
+\end{figure*}
+
+Targets come from the frozen \texttt{main-v1min} target suite with master seed 20270401. For each test, the generator sampled 1,000 candidates from a role-based prior over carrier and modulator ratios, envelopes, levels, and detuning. Candidates passed through structural output-level checks and the v1min quality gates: peak amplitude in $[0.12,0.95]$, held-note RMS at least $0.02$, DC offset at most $0.005$, relative active-carrier balance at least $0.30$, and isolated-stack modulator spectral total-variation distance at least $0.08$. After deduplication, 899, 823, 503, and 458 candidates passed for Tests~1--4, respectively. Eight targets per test were selected with greedy farthest-point diversity over a timbral descriptor and stratified quotas. Tests~2--4 used brightness strata at 650 and 1400~Hz; Test~1 used register strata at 320 and 520~Hz. Each test received a $[3,3,2]$ quota across its three strata, and all 32 selected targets have unique native keys. The suite is disjoint from all reserved calibration and pilot suites. Targets were frozen before the main experiment and were never selected or replaced based on GA or random-search outcomes.
+
+The four tests use different sets of eight targets. This is deliberate: each test represents a different model class with its own target suite, and targets were never substituted across tests after seeing search results. Consequently, cross-test comparisons describe difficulty across the four suites and model classes; they are not paired measurements of the same target under different operator counts. We return to this point when interpreting the operator-count trend.
+
+\subsection{Render Settings and Fitness}
+
+Each target and candidate is rendered as one note at MIDI pitch 60 (approximately 261.6~Hz) and velocity 100. The note is held for 1.5~s and the total rendered duration is 2.0~s, leaving a 0.5~s release tail. Audio is sampled at 44.1~kHz.
+
+Fitness is the raw MRSTFT distance between candidate and target, implemented with auraloss 0.4.0 using three resolutions: FFT sizes $(1024, 2048, 512)$, hop sizes $(120, 240, 50)$, and window lengths $(600, 1200, 240)$ at 44.1~kHz. The linear-magnitude weight is zero; spectral convergence and log-magnitude weights are both one. All calibration, search runs, and main analyses use the same loss configuration. The loss is computed with no gradient, and the evaluator caches only the target tensor and synthesizer state, never candidate fitness.
+
+\subsection{Search Methods and Evaluation Budget}\label{subsec:search}
+
+The GA is a generational $(\mu+\lambda)$ algorithm with $\mu=100$ and $\lambda=50$. The initial population is sampled independently and uniformly from $[0,1]^N$. Each generation forms 50 children from 25 parent pairs. Parents are selected by four-way tournament selection. Whole-genome bounded SBX is applied gene by gene with crossover probability 0.5 per gene and distribution index $\eta_{\mathrm{SBX}}=2$; each child is then mutated with bounded polynomial mutation at probability $1/N$ per gene and $\eta_m=5$. The next population consists of the best 100 individuals among the 150 parents and children. With 400 generations, each GA run performs exactly $100+50\cdot 400=20{,}100$ evaluations.
+
+Random search draws each genome independently from the uniform distribution on $[0,1]^N$ and evaluates exactly 20,100 candidates. It uses no fitness caching or duplicate filtering, just like the GA. The two methods share the same initialization distribution. Moreover, on the same cell, the first 100 random-search draws are identical to the GA initial population under common random numbers (CRN), which makes the comparison at the start of search exact rather than merely distributional. The CRN check across all 160 pairs found a maximum absolute difference of $0.0$ over the first 100 evaluations.
+
+The GA settings were retained from a separate short calibration campaign on reserved v1min pilot suites. Screening compared 18 configurations at 4,000 evaluations on 4 tests $\times$ 2 targets; confirmation evaluated the top two configurations and the anchor at 20,100 evaluations on 4 tests $\times$ 4 holdout targets. The anchor was retained because the leading challenger's paired holdout difference was not decisive: its 95\% confidence interval included zero. Calibration and main-study targets are disjoint, and no main-study target was used for tuning. All runs used the same device and worker configuration with one Torch thread per worker.
+
+\subsection{Statistical Protocol}\label{subsec:stats}
+
+The main study is a $4\times8\times5\times2$ grid: four tests, eight targets per test, five replicate seeds, and two methods, for 320 runs. The run master seed is \RunMasterSeed. For test index $t$, target index $j$, and replicate index $r$, both methods use the same seed entropy
+\begin{equation}\label{eq:seed}
+  \mathrm{SeedSequence}\bigl([\text{\RunMasterSeed},\,t,\,j,\,r]\bigr),
+\end{equation}
+with no method tag. This CRN pairing reduces variance when comparing methods on the same target and seed.
+
+The primary outcome is the best-so-far raw MRSTFT distance after 20,100 evaluations. For confidence intervals, we use a paired target-cluster bootstrap with 10,000 resamples and bootstrap seed \BootstrapSeed. Replicate seeds are first averaged within each target. For each test, targets are then resampled with replacement; GA and random search share the resampled target indices within a test, while resampling is independent across tests. Reported intervals are 95\% percentile intervals. This treats the target as the unit of generalization rather than treating the 40 runs in a test as independent.
+
+To summarize how loss changes across the four ordered tests, we compute a linear contrast with weights $[-0.3,-0.1,0.1,0.3]$ over the four test means. The resulting slope is expressed in raw MRSTFT units per additional active operator, and its bootstrap distribution uses the same target resampling scheme. The slope is a compact description of the four ordered suites, not a causal effect estimate for adding an operator to a fixed target.
+
+\section{Results}\label{sec:results}
+
+\subsection{GA Versus Random Search}
+
+Table~\ref{tab:per-test} reports raw MRSTFT means with 95\% target-cluster bootstrap intervals, medians, sample standard deviations, GA-minus-RS differences, and paired wins. Lower values are better. The GA has a lower mean than random search in every test, and every difference interval lies entirely below zero. The per-test differences are \TOneDiff{} (95\% CI \TOneDiffCI) for Test~1, \TTwoDiff{} (\TTwoDiffCI) for Test~2, \TThreeDiff{} (\TThreeDiffCI) for Test~3, and \TFourDiff{} (\TFourDiffCI) for Test~4. On the raw scale, the mean reduction ranges from 0.875 to 1.334 loss units.
+
+\begin{table*}[t]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \input{tables/per_test}
+  \caption{Raw MRSTFT results by test for the GA and random search (RS). Each test has 8 targets and 5 replicate seeds, giving 40 runs per method. Intervals are 95\% target-cluster bootstrap percentile intervals (10,000 resamples). SD is the sample standard deviation across the 40 runs. The final column gives paired-run wins (GA/RS); there were no ties. Lower is better.}
+  \label{tab:per-test}
+\end{table*}
+
+The GA wins every paired run in every test: 40/40 in each of the four tests, and likewise all 8/8 target-level mean comparisons in each test. Across the full study this is 160/160 paired runs and 32/32 targets. Random search never obtains the lower mean on a target, and the medians agree with the means in direction. Test~1 shows the lowest GA mean (\TOneGAMean), whereas the larger model classes have higher average losses: \TTwoGAMean, \TThreeGAMean, and \TFourGAMean{} for Tests~2--4. Random-search means are also substantially higher, between \TOneRSMean{} and \TTwoRSMean.
+
+The gap is not produced by a few extreme targets. Figure~\ref{fig:curves} shows mean best-so-far MRSTFT as a function of evaluations for each test. At the first 100 evaluations the two curves coincide exactly because of CRN initialization. After that point, the GA continues to improve and separates from random search, while the random-search mean declines only gradually and remains substantially higher. At the end of the budget, the GA median is lower than the random-search median in every test. The absolute spread is target-dependent, as indicated by the larger standard deviations in Tests~1 and~2.
+
+\begin{figure*}[t]
+  \centering
+  \input{figures/curves}
+  \caption{Mean best-so-far raw MRSTFT distance versus the number of evaluations for the GA (solid blue) and random search (dashed orange), shown on a log-scaled evaluation axis. Each curve is the mean of 40 runs (8 targets $\times$ 5 seeds). Curves coincide for the first 100 evaluations because the GA and random search share the initial population via common random numbers. Lower is better.}
+  \label{fig:curves}
+\end{figure*}
+
+Figure~\ref{fig:per-target} gives a target-level view. Each point is the GA-minus-RS difference between target means over the five seeds; points to the left of the dashed zero line favor the GA. All 32 points are negative. The differences range from $-2.774$ (Test~2, target~7) to $-0.596$ (Test~4, target~5), so even the least favorable target mean is lower for the GA. The full per-target means, medians, and standard deviations are included with the report artifacts in \texttt{report/data/per\_target.csv}.
+
+\begin{figure*}[t]
+  \centering
+  \input{figures/per_target}
+  \caption{Per-target paired difference between GA and random-search mean raw MRSTFT over five seeds. Negative values favor the GA. Each panel contains the eight targets of one test. All 32 target-level differences are below zero.}
+  \label{fig:per-target}
+\end{figure*}
+
+\subsection{Active-Operator Count}
+
+Table~\ref{tab:trends} summarizes the cross-test linear trend. The GA slope is \GASlope{} raw MRSTFT units per additional active operator (95\% CI \GASlopeCI), and the random-search slope is \RSSlope{} (\RSSlopeCI). Both point estimates are positive, meaning average loss is higher for the larger suites. The GA-minus-RS slope is \DiffSlope{} (\DiffSlopeCI), which includes zero. Thus the data show a clear average GA advantage at every operator count but no evidence that the relative advantage changes monotonically with count.
+
+\begin{table}[t]
+  \centering
+  \small
+  \input{tables/trends}
+  \caption{Linear contrast across the four test means, expressed as raw MRSTFT change per additional active operator. Confidence intervals use the same target-cluster bootstrap as Table~\ref{tab:per-test}. The cross-test slope is descriptive because the four tests use different target sets.}
+  \label{tab:trends}
+\end{table}
+
+The four test means are not perfectly monotonic for the GA: Test~3 has a higher mean than Test~4 despite having one fewer active operator. Random search is similarly non-monotonic, with Test~2 having the highest mean. This is consistent with the fact that each test has a distinct target suite: the target distribution, model capacity, and optimization difficulty all change together. We therefore interpret the positive slopes as evidence that the later model classes and their target suites are, on average, harder to match, not as proof that enabling one extra operator on a fixed target increases loss by 0.25 units.
+
+The per-target panels also show that the magnitude of the GA advantage varies more within a test than the per-test means suggest. Some targets have a gap below $-2.5$, while the smallest gaps are around $-0.6$. That heterogeneity is why target-cluster intervals are reported rather than relying only on the 40 runs as if they were independent.
+
+\section{Discussion}\label{sec:discussion}
+
+\subsection{What the Results Say}
+
+The main empirical result is robust: under the same 20,100-evaluation budget, the GA finds a better raw spectral match than random search on every run and every target. The advantage persists when the genome grows from 12 to 48 parameters and spans 1, 2, 3, or 4 active operators. This is not a small-sample accident at the level of targets: the bootstrap intervals for all four per-test differences exclude zero, and the target-level differences never change sign. The result is also not an artifact of a lucky initialization, because GA and random search start from the same initial population under CRN.
+
+The GA's advantage is easiest to describe against random search's behavior. Random search evaluates independent points in the normalized parameter cube and keeps the best one. Once a decent point is found, additional independent draws improve it only slowly; in the curves, the random-search mean declines gradually while the GA continues to improve more steeply. The GA instead recombines and perturbs relatively good candidates. Even with a per-gene crossover gate and a small mutation probability per gene, selection can accumulate improvements across the population. The fact that this happens in a 48-dimensional quantized FM space is the substantive finding of the operator-unlocking experiment.
+
+The active-operator trend requires more care. Average losses are higher in the 24-, 36-, and 48-parameter tests than in the 12-parameter pure-sine test, and the GA slope is positive with an interval excluding zero. That is consistent with the larger model classes and their target suites being harder. It does not follow that adding an operator causally worsens a fixed target, because each test has its own eight targets and the same target is never optimized under two different operator counts. The cross-test slope is best read as a summary of the four frozen suites. A within-target operator-ablation design would be needed to isolate the effect of capacity itself.
+
+\subsection{Relation to Prior Work and Practical Implications}
+
+The experiment connects two threads. The first is the classical FM sound-matching line, which used evolutionary search to fit FM parameters to instrument tones \cite{horner1993,horner1996,horner2003}. The second is the broader automatic synthesizer-programming literature, which now includes learned and differentiable approaches \cite{yeeking2011,yeeking2018,masuda2021dq,masuda2023jip,chen2022sound2synth,caspe2022ddx7,hayes2024review}. Our design deliberately keeps the synthesizer non-differentiable and the parameters quantized. This is a realistic setting for legacy patches and commercial emulations, where relaxing discrete choices may not be available or desirable.
+
+For practice, the results support a simple recommendation: if a fixed budget is available for FM sound matching and a gradient-free optimizer is required, uniform random search is not a competitive baseline even at modest operator counts. A generational GA with tournament selection, SBX, and polynomial mutation is a stronger default. The recommendation comes with an important caveat: the absolute MRSTFT values in the larger tests remain far above zero, so ``better than random search'' should not be read as ``perceptually matched.'' The loss is a spectral proxy, and a listening study could reveal differences that raw MRSTFT does not rank the same way.
+
+\subsection{Limitations}
+
+Several limitations bound the conclusions. First, the study uses one routing (algorithm~1), one fixed pitch and velocity, one 2.0-s render configuration, and one loss. The active-operator trend could differ for other algorithms, especially routings with feedback or different carrier/modulator arrangements. Second, each test has eight targets, and the four tests use different target sets; this limits precision and prevents a within-target causal analysis of operator count. Third, the target priors and quality gates define the sound distribution, so the results apply to sounds similar to the v1min target suite rather than to arbitrary FM patches. Fourth, the GA configuration was calibrated on separate pilot suites and retained the anchor settings; other operator settings could change absolute losses, although the comparison here is explicitly between the retained GA and budget-matched random search. Fifth, the main metric is raw MRSTFT: it is not normalized across targets, not a perceptual quality rating, and not accompanied by a formal listening test. Parameter error and audio diagnostic features were not used as primary outcomes.
+
+\section{Conclusion}\label{sec:conclusion}
+
+We studied how the number of active operators affects evolutionary sound matching of DX7 FM patches under a fixed evaluation budget. In four nested tests with 12, 24, 36, and 48 free parameters, a whole-genome SBX genetic algorithm achieved lower raw MRSTFT distance than uniform random search on every one of 160 paired runs and all 32 target means. All four per-test bootstrap intervals for the GA-minus-RS difference excluded zero. Average loss increased across the larger model classes, but the relative advantage of the GA had no significant monotonic trend with operator count. Within the scope of this design, evolutionary search remains a strong option as FM models grow, whereas random search is not a competitive use of the same evaluation budget. Future work should pair targets across operator counts, test other DX7 algorithms and perceptual metrics, and compare the GA with differentiated or learned synthesizer programmers under the same evaluation budget.
+
+\section{Data and Code Availability}
+
+\begingroup\raggedright
+The project repository is\par\smallskip
+\noindent\url{https://github.com/belentanaka/mumt621-dexed-soundmatch}.\par\smallskip
+\noindent The report figures and tables are generated by \texttt{report/build\_artifacts.py} from the frozen main-v1min results in \texttt{results/main\_experiment\_v1min\_20270402}. The repository records the target-suite manifest, per-run traces, best genomes, and the analysis report; a tracked copy of the per-target summary is in \texttt{report/data/per\_target.csv}.\par
+\endgroup
+
+\bibliography{references}
+
+\end{document}
