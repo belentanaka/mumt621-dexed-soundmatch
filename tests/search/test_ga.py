@@ -137,7 +137,7 @@ class PymooGASearchTests(unittest.TestCase):
     def test_crn_first_population_matches_random_search(self):
         for pop_size in (100, 200):
             n_genes = 24
-            entropy = [20270601, 1, 3, 0]
+            entropy = [201, 1, 3, 0]
             rs_draws = []
             RandomSearch(
                 lambda g: rs_draws.append(g.copy()) or float(np.sum(g)),

@@ -45,40 +45,47 @@ CMA - RS as reference contrasts. Primary reporting remains raw MRSTFT distance
 at the fixed budget, with per-test results for the one-pair and two-pair
 conditions; no four-level operator-count trend is claimed.
 
-Both the pymoo GA and CMA-ES will be calibrated for this study on fresh
-reserved non-main pilot suites using tests 2 and 4 with 3 replicates per
-target/config. Seed `20270601` is the screening/tune pilot suite and seed
-`20270602` is the holdout/confirmation pilot suite; both suites are to be
-generated with the frozen uniform-range pilot config
-(`configs/target_gen_pilot_uniform.json`) and are already in the reserved-seed
-guards. Screening runs the GA grid and a comparable CMA-ES grid at
-4,000 evaluations on pilot targets 0-1 per test, reps 0-2. Confirmation runs
-the top two configurations plus each method's anchor at 40,000 evaluations on
-holdout pilot targets 0-3 per test, reps 0-2. Pymoo GA's provisional anchor is
-the settled 200/200 population structure (`pop_size=200`, `n_offsprings=200`,
-`tournament_pressure=2`, `crossover_prob_var=0.5`, `sbx_eta=15`,
-`mutation_prob=1.0`, `mutation_prob_var=None` (pymoo's automatic `1/N`),
-`mutation_eta=20`); CMA-ES's anchor is its pymoo-default-like configuration
+Both the pymoo GA and CMA-ES are calibrated by the implemented calibration
+study on fresh non-main pilot suites using tests 2 and 4 with 3 replicates per
+target/config. The frozen target seeds are `101` (screening/tune) and `102`
+(confirmation/holdout), with scratch seed `103`; all use the frozen
+uniform-range pilot config (`configs/target_gen_pilot_uniform.json`). The old
+`20270601`, `20270602`, and `20270701` target seeds are retired and forbidden
+for reuse. Screening runs the frozen GA grid and comparable CMA-ES grid at
+4,000 evaluations on pilot targets 0-1 per test, reps 0-2. It contains 19
+configurations: GA anchor, seven single-axis rate variants at the anchor
+structure, three alternative GA population structures, CMA anchor, and seven
+CMA local population/sigma variants without restarts. Confirmation runs each
+method's anchor and two challengers at 40,000 evaluations on holdout pilot
+targets 0-3 per test, reps 0-2. Nomination is stratified rather than a raw
+top-two cut: GA carries its best rate variant and best population structure;
+CMA-ES carries its best non-anchor local variant and that same variant with
+IPOP enabled. Pymoo GA's anchor is the 200/200 population structure
+(`pop_size=200`, `n_offsprings=200`, `tournament_pressure=2`,
+`crossover_prob_var=0.5`, `sbx_eta=15`, `mutation_prob=1.0`,
+`mutation_prob_var=None` (pymoo's automatic `1/N`), `mutation_eta=20`);
+CMA-ES's anchor is its pymoo-default-like configuration
 (`population_size=None`, `sigma0=0.1`, `restart_policy="none"`). A challenger
 replaces the anchor only if its paired target-cluster bootstrap 95% CI
-excludes zero favorably. Calibration uses the established
-`best / silence_loss` normalization and cross-test pooled rankings;
-main-study reporting uses raw MRSTFT only.
+excludes zero favorably (10,000 resamples, bootstrap seed `203`). Calibration
+uses the established `best / silence_loss` normalization and cross-test pooled
+rankings; main-study reporting uses raw MRSTFT only. Calibration run seeds are
+`201` (screening) and `202` (confirmation), with entropy
+`(run_seed, method_code, test_idx, target_idx, rep_idx)` where GA is `1` and
+CMA-ES is `2`.
 
 The new target-generation implementation uses uniform independent native
 integer draws from one fixed range table applied to every active operator, with
 only a finite/peak `[0.12, 0.95]`/held-note RMS `>= 0.02` gate and first-N
-unique-pass selection. Seeds `20270601`, `20270602`, and scratch seed
-`20270701` are reserved non-main pilot seeds and must never be used as main
-target seeds. The archived four-test main-v1min campaign
+unique-pass selection. Seeds `101`, `102`, and scratch seed `103` are reserved
+non-main pilot seeds and must never be used as main target seeds. The archived
+four-test main-v1min campaign
 (`results/main_experiment_v1min_20270402`), its target suite
 `results/targets_main_seed20270401`, and the old v1min configs remain frozen
-and unchanged. Calibration runners, campaign integration, analysis, report
-changes, fresh pilot/main target suites, and the new run seed/output directory
-are not implemented yet; the pymoo-backed search modules
-`lib/search/random.py`, `lib/search/ga.py`, `lib/search/cma.py`,
-`lib/search/common.py`, their split unit tests, and the uniform-range target
-generator with tests are implemented.
+and unchanged. The shared experiment runner and calibration runner/analysis
+are implemented. Fresh pilot/main target suites, the main campaign
+builder/CLI, report updates, and the main run/target seed assignments and
+output directory are not yet created.
 
 ## Archived four-test research design (main-v1min)
 
@@ -249,9 +256,17 @@ Active modules and tests:
   `results/targets_main_seed20270401`; those artifacts are frozen and must not
   be overwritten.
 
-For the active method-comparison study, calibration runners, campaign
-integration, analysis, report updates, fresh pilot suites, and the new main
-run seed/output directory remain to be implemented.
+The shared experiment layer in `lib/experiment/` provides immutable run and
+campaign specifications, atomic run storage with digest verification, and
+process-pool campaign execution with verified resume. `lib/calibration/`
+contains the frozen calibration plan and calibration-only ranking, bootstrap,
+and selection rules. `exp/calibrate_search.py` exposes separate `screen`,
+`confirm`, and `report` commands. Tests are under `tests/experiment/` and
+`tests/calibration/`.
+
+For the active method-comparison study, the main campaign controller/CLI,
+fresh pilot/main target suites, report updates, and the main run seed, target
+seed, and output directory remain to be implemented.
 
 ## Environment and commands
 
@@ -274,10 +289,23 @@ run seed/output directory remain to be implemented.
   `PYTHONPATH=. .venv/bin/python -m unittest tests.targets.test_config
   tests.targets.test_sampling tests.targets.test_generation -v`.
 - Generate uniform-range pilot targets (fresh non-main seed/output directory;
-  example uses reserved pilot seed `20270601`):
-  `.venv/bin/python exp/generate_targets.py --seed 20270601 --config
+  example uses reserved screening seed `101`):
+  `.venv/bin/python exp/generate_targets.py --seed 101 --config
   configs/target_gen_pilot_uniform.json --out-dir
-  results/targets_pilot_uniform_seed20270601 --no-mrstft`.
+  results/targets_pilot_uniform_seed101 --no-mrstft`.
+- Run the experiment and calibration test suites:
+  `PYTHONPATH=. .venv/bin/python -m unittest tests.experiment.test_spec
+  tests.experiment.test_execute tests.experiment.test_store
+  tests.experiment.test_campaign tests.calibration.test_plan
+  tests.calibration.test_analysis -v`.
+- Calibration CLI (requires the seed-101 and seed-102 suites):
+  `.venv/bin/python exp/calibrate_search.py screen --targets
+  results/targets_pilot_uniform_seed101 --output
+  results/search_calibration_screen_101 --device mps --workers 8`, then
+  `... confirm --screen results/search_calibration_screen_101 --targets
+  results/targets_pilot_uniform_seed102 --output
+  results/search_calibration_confirm_102 --workers 8`, then
+  `... report --screen ... --confirm ... --output ...`.
 - The old v1min generator (configs `configs/target_gen_pilot_v1min.json`,
   `configs/target_gen_main_v1min.json`) was removed from the working tree; its
   frozen target suite `results/targets_main_seed20270401` (seed `20270401`) is
@@ -340,12 +368,15 @@ run seed/output directory remain to be implemented.
   disjoint from main targets. Reserved non-main seeds `300, 666, 700, 999`
   (with `300` = GA tune, `666` = GA holdout, `999` = GA budget check, `700` =
   pilot), archived main seeds `20270101` and `20270401`, exploratory
-  v2/v1min pilot seeds `20270311`–`20270316` (with holdout `20270312`), and
-  new method-comparison pilot/scratch seeds `20270601`, `20270602`, and
-  `20270701` must never be used as main target seeds. Do not overwrite v1 or
-  v1min target suites or results; any new main target suite requires a fresh
-  frozen config, fresh committed main seed, fresh output directory, and
-  explicit agreement.
+  v2/v1min pilot seeds `20270311`–`20270316` (with holdout `20270312`), new
+  method-comparison target seeds `101` (screening), `102` (confirmation), and
+  `103` (scratch), and retired seeds `20270601`, `20270602`, and `20270701`
+  must never be used as main target seeds. Seed allocation is registry-based:
+  100s target generation, 200s search-run/bootstrap streams, campaigns named
+  by role. The next unused numbers are assigned once when the main design is
+  frozen and are never reassigned. Do not overwrite v1 or v1min target suites
+  or results; any new main target suite requires a fresh frozen config, fresh
+  committed main seed, fresh output directory, and explicit agreement.
 - Update this file when implementation status or settled decisions change.
 
 ## Settled archived main-v1min decisions

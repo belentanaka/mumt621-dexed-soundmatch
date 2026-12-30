@@ -9,6 +9,7 @@ import unittest
 
 from lib.targets.config import (
     RESERVED_PILOT_SEEDS,
+    RESERVED_RETIRED_PILOT_SEEDS,
     GateConfig,
     RangeTable,
     TargetGenConfig,
@@ -144,8 +145,14 @@ class ConfigAndGuardTests(unittest.TestCase):
             self.assertEqual(validate_seed_for_config(seed, "pilot-uniform"), seed)
             with self.assertRaises(ValueError):
                 validate_seed_for_config(seed, "main-uniform")
-        self.assertIn(20270601, RESERVED_PILOT_SEEDS)
-        self.assertIn(20270602, RESERVED_PILOT_SEEDS)
+        self.assertEqual(RESERVED_PILOT_SEEDS[-3:], (101, 102, 103))
+        self.assertIn(101, RESERVED_PILOT_SEEDS)
+        self.assertIn(102, RESERVED_PILOT_SEEDS)
+        for seed in RESERVED_RETIRED_PILOT_SEEDS:
+            with self.assertRaises(ValueError):
+                validate_seed_for_config(seed, "pilot-uniform")
+            with self.assertRaises(ValueError):
+                validate_seed_for_config(seed, "main-uniform")
         self.assertEqual(
             validate_seed_for_config(20270999, "main-uniform"), 20270999
         )

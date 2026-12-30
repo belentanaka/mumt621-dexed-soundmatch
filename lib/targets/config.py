@@ -21,6 +21,11 @@ RESERVED_CALIBRATION_AND_V1_MAIN_SEEDS = (
     20270101,
     20270401,
 )
+RESERVED_RETIRED_PILOT_SEEDS = (
+    20270601,
+    20270602,
+    20270701,
+)
 RESERVED_PILOT_SEEDS = (
     20270311,
     20270312,
@@ -28,9 +33,9 @@ RESERVED_PILOT_SEEDS = (
     20270314,
     20270315,
     20270316,
-    20270601,
-    20270602,
-    20270701,
+    101,
+    102,
+    103,
 )
 
 Range = tuple[int, int]
@@ -297,14 +302,15 @@ def validate_seed_for_config(master_seed: int, config_version: str) -> int:
         raise ValueError("config_version must be a non-empty string")
     calibration_and_v1 = set(RESERVED_CALIBRATION_AND_V1_MAIN_SEEDS)
     pilot = set(RESERVED_PILOT_SEEDS)
+    retired = set(RESERVED_RETIRED_PILOT_SEEDS)
     if config_version.startswith("pilot-"):
-        if seed in calibration_and_v1:
+        if seed in calibration_and_v1 or seed in retired:
             raise ValueError(
-                f"seed {seed} is reserved for calibration/main-v1; "
+                f"seed {seed} is reserved for calibration/main-v1 or retired; "
                 "choose a fresh non-main pilot seed"
             )
     elif config_version.startswith("main-"):
-        forbidden = calibration_and_v1 | pilot
+        forbidden = calibration_and_v1 | pilot | retired
         if seed in forbidden:
             raise ValueError(
                 f"seed {seed} is reserved (calibration/main-v1/pilot); "
