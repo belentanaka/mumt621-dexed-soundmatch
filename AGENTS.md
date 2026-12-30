@@ -13,7 +13,7 @@ budget-matched method comparison of GA, random search, and CMA-ES on complete
 FM stacks only (tests 2 and 4). Fitness is an audio-based multi-scale spectral
 distance computed with auraloss; parameter error is diagnostic only.
 
-## Current method-comparison direction (in progress)
+## Current method-comparison study (completed)
 
 The active study compares GA, uniform random search, and CMA-ES on:
 
@@ -29,7 +29,10 @@ study. The planned main campaign is 2 tests x 8 targets x 5 seeds x 3 methods
 seeds are target `104`, run master `204`, and analysis bootstrap `205`. The
 main target suite is `results/targets_main_uniform_seed104` with frozen digest
 `ee6aaecf6b5854883d22bf5592eebefc00ebeb1939f93b5d8a7b974fd59bdf9e`.
-The main output directory and frozen protocol are not yet chosen.
+The main output directory is `results/main_experiment_uniform_104_204` and the
+frozen protocol is `configs/main_study_uniform.json`. Calibration selected the
+GA anchor and `cma_local_pauto_s020_ipop`; the calibration and main campaigns
+are complete, and the active `report/` builds from their saved artifacts.
 
 All three searches are implemented with pymoo 0.6.2.1 in
 `lib/search/random.py`, `lib/search/ga.py`, and `lib/search/cma.py`, sharing
@@ -257,9 +260,10 @@ Active modules and tests:
   0.6.2.1. GA and random search share a matching initial population under the
   same seed (CRN); CMA-ES uses its own recorded RNG stream.
 - `report/`: active class report and report-only artifact builder for the
-  uniform-range method-comparison study. Until calibration and the main
-  campaign finish, `build_artifacts.py` writes clearly marked pending
-  placeholders; it does not rerun any experiment.
+  completed uniform-range method-comparison study. It reads the saved main
+  report and protocol to generate result tables, figures, and macros; it does
+  not rerun any experiment. Running the builder without arguments still writes
+  pending placeholders for layout checks.
 - `report_main_v1min/`: frozen archived four-test main-v1min report, preserved
   locally and in git history/tag `main-v1min-report-frozen`; gitignored from
   future commits. The archived builder does not rerun any experiment.
@@ -282,10 +286,18 @@ CLIs are `exp/freeze_main_study.py` and `exp/run_main_study.py`. The shared
 executor now supports random search as well as GA and CMA-ES. The central
 registry in `lib/seeds.py` is the authority for assigned and retired seeds;
 `next_available` is informational and never allocates implicitly.
+`lib/main_study/audio.py` and `exp/render_main_audio.py` render the saved
+`best_genome` of every completed main run to raw and peak-normalized audition
+WAV/NPY audio (with target references and a re-rendered MRSTFT loss check) in
+a fresh output directory; the rendered main set is
+`results/main_audio_uniform_104_204` (gitignored under `results/`). Tests:
+`tests/main_study/test_audio.py`.
 
-For the active method-comparison study, the frozen main protocol (which also
-fixes the main output directory and calibration-selected configurations) and
-actual calibration/main runs and report generation remain to be done.
+For the active method-comparison study, the frozen main protocol, calibration
+runs, main campaign, and active report generation are complete. The main
+results live in `results/main_experiment_uniform_104_204`, and the report is
+built with `report/build.sh --results results/main_experiment_uniform_104_204
+--protocol configs/main_study_uniform.json`.
 
 ## Environment and commands
 
@@ -327,6 +339,9 @@ actual calibration/main runs and report generation remain to be done.
   results/targets_pilot_uniform_seed102 --output
   results/search_calibration_confirm_102 --workers 8`, then
   `... report --screen ... --confirm ... --output ...`.
+- Render main-study result audio (fresh output directory; never overwrites):
+  `PYTHONPATH=. .venv/bin/python exp/render_main_audio.py --out-dir
+  results/main_audio_uniform_104_204`.
 - The old v1min generator (configs `configs/target_gen_pilot_v1min.json`,
   `configs/target_gen_main_v1min.json`) was removed from the working tree; its
   frozen target suite `results/targets_main_seed20270401` (seed `20270401`) is

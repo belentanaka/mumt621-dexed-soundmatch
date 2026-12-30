@@ -85,7 +85,7 @@
 \fi
 
 \begin{abstract}
-Frequency modulation (FM) synthesizers can produce a wide range of timbres from a compact parameter set, but recovering parameters that reproduce a target sound is a nonlinear inverse problem with many discrete choices. We compare three budget-matched search methods for sound matching on the Dexed FM synthesizer: a genetic algorithm (GA), uniform random search (RS), and the covariance matrix adaptation evolution strategy (CMA-ES). Both search conditions use complete FM stacks from a fixed DX7 routing: one modulator--carrier pair (24 free parameters) and two complete pairs (48 free parameters). Each condition has eight targets from a frozen uniform-range target suite, and each target is optimized from five seeds with all three methods, giving 240 runs at 40,000 evaluations per run. The primary outcome is raw multiresolution STFT distance, with the primary contrast GA minus CMA-ES and GA minus RS and CMA minus RS as reference contrasts. This draft describes the frozen design and analysis protocol; calibration confirmation and main-study results are pending.
+Sound matching---finding a parameter setting that reproduces a target sound---remains an open problem in automatic synthesizer programming. For frequency modulation (FM) synthesizers, the task is a nonlinear inverse problem with many discrete choices. This study benchmarks three derivative-free search methods for sound matching on Dexed, a virtual FM synthesizer modeled after the Yamaha DX7. We evaluate a uniform random search (RS), a genetic algorithm (GA), and the covariance matrix adaptation evolution strategy (CMA-ES) on two parameter search spaces, each with its own synthetic target set. Under both test conditions, all methods receive the same evaluation budget. GA attains the lowest mean loss in both conditions and on every target, while CMA-ES consistently outperforms random search.
 \end{abstract}
 
 \section{Introduction}\label{sec:introduction}
@@ -96,7 +96,7 @@ Finding a patch that matches a target sound---sound matching---is difficult. The
 
 Our study asks a focused methodological question: on complete FM stacks, how does a real-coded genetic algorithm compare with a uniform random-search baseline and with CMA-ES when every method receives the same evaluation budget? Random search isolates the contribution of selection and variation from the benefit of simply exploring the parameter space, while CMA-ES provides a strong derivative-free reference that adapts a search distribution to the fitness landscape. We restrict the experiments to complete FM stacks, so a modulator is never activated without its carrier: one complete pair (24 genes) and two complete FM pairs (48 genes). Earlier four-level operator-unlocking tests are outside the scope of this study, and no cross-count trend is inferred from these two conditions.
 
-The report describes the frozen protocol and analysis plan; calibration confirmation and main-study runs are still in progress. The contributions of the design are: (i)~a complete-stack protocol with a uniform-range target generator and frozen main target suite; (ii)~a budget-matched, three-method comparison with a formal pilot-only calibration stage and common-random-number pairing between GA and random search; and (iii)~a pre-specified raw-MRSTFT target-cluster bootstrap analysis for the primary GA--CMA-ES contrast and two reference contrasts.
+The study is now complete. Calibration retained the GA anchor and selected a CMA-ES configuration with IPOP restarts. Across the 240 main runs, the GA achieved the lowest mean raw MRSTFT in both conditions, all six per-condition contrast intervals excluded zero, and both adaptive methods outperformed random search on every target. The contributions are: (i)~a complete-stack protocol with a uniform-range target generator and frozen main target suite; (ii)~a budget-matched, three-method comparison with a formal pilot-only calibration stage and common-random-number pairing between GA and random search; and (iii)~a pre-specified raw-MRSTFT target-cluster bootstrap analysis for the primary GA--CMA-ES contrast and two reference contrasts.
 
 \section{Background and Related Work}\label{sec:related}
 
@@ -169,7 +169,7 @@ Every main run receives exactly \MainBudget{} candidate evaluations. No method u
 
 Search hyperparameters are selected only on reserved uniform-range pilot suites, never on the main targets. The target seeds are 101 for screening and 102 for confirmation, with seed 103 reserved as scratch; screening and confirmation runs use seeds 201 and 202. Calibration scoring normalizes each run's best loss by the silence loss and uses cross-test pooled rankings; this normalization is not used in main-study reporting. Screening compares 19 configurations at 4,000 evaluations on pilot targets 0--1 of each condition with three replicates. It includes the GA anchor, seven single-axis rate variants, three alternative GA population structures, the CMA-ES anchor, and seven CMA-ES local population/sigma variants without restarts.
 
-Confirmation evaluates each method's anchor and two challengers at 40,000 evaluations on holdout pilot targets 0--3 of each condition with three replicates. Nomination is stratified: GA carries its best rate variant and best population structure, while CMA-ES carries its best non-anchor local variant and that same variant with IPOP enabled. A challenger replaces the anchor only if its paired target-cluster bootstrap 95\% confidence interval excludes zero favorably (10,000 resamples, bootstrap seed 203). The selected main-study configurations are \SelectedGAConfig{} for the GA and \SelectedCMAConfig{} for CMA-ES. Random search has no calibration parameters beyond the common budget.
+Confirmation evaluates each method's anchor and two challengers at 40,000 evaluations on holdout pilot targets 0--3 of each condition with three replicates. Nomination is stratified: GA carries its best rate variant and best population structure, while CMA-ES carries its best non-anchor local variant and that same variant with IPOP enabled. A challenger replaces the anchor only if its paired target-cluster bootstrap 95\% confidence interval excludes zero favorably (10,000 resamples, bootstrap seed 203). Confirmation retained the GA anchor: the two nominated GA challengers had positive mean normalized-score differences relative to the anchor and did not beat it. Both CMA-ES challengers improved on the CMA-ES anchor; the IPOP variant had the larger favorable difference ($-0.117$, 95\% CI $[-0.142, -0.086]$) and was selected. The selected main-study configurations are \SelectedGAConfig{} for the GA and \SelectedCMAConfig{} for CMA-ES. Random search has no calibration parameters beyond the common budget.
 
 \subsection{Statistical Protocol}\label{subsec:stats}
 
@@ -224,7 +224,7 @@ Calibration confirmation and the 240-run main campaign have not yet been complet
   \label{fig:per-target}
 \end{figure}
 \else
-Tables~\ref{tab:per-methods} and~\ref{tab:per-contrasts} report raw final best-so-far MRSTFT for GA, random search, and CMA-ES in each condition, together with the three paired contrasts. For Test~2, the target-mean averages are \TTwoGAMean{} for GA, \TTwoRSMean{} for random search, and \TTwoCMAMean{} for CMA-ES; the primary GA-minus-CMA-ES difference is \TTwoGACMA{} (95\% CI \TTwoGACMACI). For Test~4, the corresponding averages are \TFourGAMean{}, \TFourRSMean{}, and \TFourCMAMean{}, and the primary difference is \TFourGACMA{} (\TFourGACMACI).
+Tables~\ref{tab:per-methods} and~\ref{tab:per-contrasts} report raw final best-so-far MRSTFT for GA, random search, and CMA-ES in each condition, together with the three paired contrasts. GA had the lowest mean in both conditions: on Test~2, \TTwoGAMean{} for GA compared with \TTwoCMAMean{} for CMA-ES and \TTwoRSMean{} for random search; on Test~4, \TFourGAMean{} for GA compared with \TFourCMAMean{} for CMA-ES and \TFourRSMean{} for random search. The primary GA-minus-CMA-ES difference was \TTwoGACMA{} (95\% CI \TTwoGACMACI) on Test~2 and \TFourGACMA{} (95\% CI \TFourGACMACI) on Test~4; both intervals exclude zero. The reference GA-minus-random-search contrasts were \TTwoGARS{} (95\% CI \TTwoGARSCI) and \TFourGARS{} (95\% CI \TFourGARSCI), and the CMA-ES-minus-random-search contrasts were \TTwoCMARS{} (95\% CI \TTwoCMARSCI) and \TFourCMARS{} (95\% CI \TFourCMARSCI). Every per-condition contrast interval lies below zero, favoring the first-named method in each comparison.
 
 \begin{table}[t]
   \centering
@@ -244,9 +244,9 @@ Tables~\ref{tab:per-methods} and~\ref{tab:per-contrasts} report raw final best-s
   \label{tab:per-contrasts}
 \end{table}
 
-The pooled reference summaries across both conditions are \PooledGACMA{} for GA minus CMA-ES, \PooledGARS{} for GA minus random search, and \PooledCMARS{} for CMA-ES minus random search. These pooled values average the two condition means and are descriptive because the conditions use different target sets.
+Across both conditions, the pooled summaries are \PooledGACMA{} (95\% CI \PooledGACMACI) for GA minus CMA-ES, \PooledGARS{} (95\% CI \PooledGARSCI) for GA minus random search, and \PooledCMARS{} (95\% CI \PooledCMARSCI) for CMA-ES minus random search. These pooled values average the two condition means and are descriptive because the conditions use different target sets.
 
-Figure~\ref{fig:curves} shows mean best-so-far raw MRSTFT at the registered evaluation checkpoints for each condition. Curves are means over the target means, with each target mean averaged over five replicates. GA and random search share their initial population through common random numbers; CMA-ES follows its own seeded stream.
+Figure~\ref{fig:curves} shows mean best-so-far raw MRSTFT at the registered evaluation checkpoints for each condition. Curves are means over the target means, with each target mean averaged over five replicates. In both conditions, CMA-ES had a lower mean than GA at the 1,000- and 2,000-evaluation checkpoints, but the GA mean was lower by 5,000 evaluations and remained lowest through 40,000 evaluations. Random search improved slowly and remained highest after initialization. GA and random search share their initial population through common random numbers and separate thereafter; CMA-ES follows its own seeded stream.
 
 \begin{figure}[t]
   \centering
@@ -255,7 +255,7 @@ Figure~\ref{fig:curves} shows mean best-so-far raw MRSTFT at the registered eval
   \label{fig:curves}
 \end{figure}
 
-Figure~\ref{fig:per-target} shows the primary target-level contrast, the GA minus CMA-ES difference between target means over five seeds. Negative values favor GA. The tracked per-target summary is included in \texttt{report/data/per\_target.csv}.
+Figure~\ref{fig:per-target} shows the primary target-level contrast, the GA minus CMA-ES difference between target means over five seeds. All 16 target-level differences are negative, ranging from $-0.640$ to $-0.043$, so GA has the lower mean on every target in both conditions. The tracked per-target summary is included in \texttt{report/data/per\_target.csv}; it also shows that GA has a lower target mean than random search on all 16 targets, and that CMA-ES has a lower target mean than random search on all 16 targets.
 
 \begin{figure}[t]
   \centering
@@ -267,9 +267,11 @@ Figure~\ref{fig:per-target} shows the primary target-level contrast, the GA minu
 
 \section{Discussion}\label{sec:discussion}
 
-\subsection{What the Design Is Intended to Resolve}
+\subsection{What the Results Show}
 
-The primary comparison is whether the calibrated GA attains lower final raw MRSTFT distance than calibrated CMA-ES on complete FM stacks under the same evaluation budget. The reference contrasts place both adaptive methods against uniform random search. GA and random search share an initial population under CRN, so their comparison isolates the effect of selection and variation at the start of search; CMA-ES is intentionally given its own recorded random stream because its search distribution is not population-initialized in the same way. Target-level resampling treats the target sound, rather than the 40 runs within a condition, as the unit of generalization.
+The calibrated GA attained the lowest final raw MRSTFT distance in both complete-stack conditions. The primary GA-minus-CMA-ES contrast was negative with a target-cluster bootstrap interval excluding zero in both Test~2 and Test~4, and the pooled contrast was also negative. The advantage was not confined to a few targets: GA had a lower mean than CMA-ES on all 16 targets, and the target-level differences ranged from $-0.640$ to $-0.043$.
+
+CMA-ES remained substantially better than uniform random search in both conditions and on every target, but its final mean was higher than the GA mean. The curves show that CMA-ES improved faster during the first 2,000 evaluations, while the GA overtook it by 5,000 evaluations and maintained the lowest mean through the end of the 40,000-evaluation budget. Because GA and random search share their initial population under CRN, their comparison isolates the effect of selection and variation from the first evaluations onward; CMA-ES follows its own recorded random stream. Target-level resampling treats the target sound, rather than the 40 runs within a condition, as the unit of generalization.
 
 The complete-stack restriction avoids comparing a modulator-only condition with conditions in which the carrier is active. It also means that the two conditions differ in both model capacity and target suite: Test~2 has 24 genes and Test~4 has 48 genes, and each has its own eight frozen targets. Any difference between conditions therefore summarizes both the model class and the suite, not a causal effect of adding one operator to a fixed target. For this reason the analysis reports per-condition contrasts and a pooled average rather than an operator-count slope.
 
@@ -279,23 +281,23 @@ Several limitations bound the study. First, it uses one routing (algorithm~1), o
 
 \section{Conclusion}\label{sec:conclusion}
 
-This report specifies a budget-matched comparison of a genetic algorithm, uniform random search, and CMA-ES for sound matching of complete Dexed FM stacks. The design holds the synthesizer configuration, render settings, loss, and evaluation budget fixed while comparing 24- and 48-gene conditions with frozen uniform-range target suites. The analysis centers on the GA-minus-CMA-ES contrast with target-cluster bootstrap uncertainty and treats GA-minus-random-search and CMA-minus-random-search as reference contrasts. Calibration confirmation and the main campaign are still in progress; once completed, the generated tables and figures will replace the current placeholders and support the final empirical interpretation. Future work could pair target sets across genome sizes, test other DX7 algorithms, and add perceptual or listening measures.
+This report presented a budget-matched comparison of a genetic algorithm, uniform random search, and CMA-ES for sound matching of complete Dexed FM stacks. Under a frozen 40,000-evaluation budget, the calibrated GA achieved lower final raw MRSTFT distance than CMA-ES in both the 24-gene and 48-gene conditions, with every per-condition and pooled primary interval excluding zero. GA also attained the lowest mean on every target, and CMA-ES outperformed random search throughout. The results support using a whole-genome SBX genetic algorithm as a strong derivative-free search method for these FM stacks, while showing that CMA-ES is a competitive early-stage optimizer and a much stronger baseline than random search. Because the two conditions use different target suites, these results do not establish a causal effect of operator count. Future work could pair target sets across genome sizes, test other DX7 algorithms, and add perceptual or listening measures.
 
 \section{Data and Code Availability}
 
 \begingroup\raggedright
 The project repository is\par\smallskip
 \noindent\url{https://github.com/belentanaka/mumt621-dexed-soundmatch}.\par\smallskip
-\noindent The active report figures and tables are generated by \texttt{report/build\_artifacts.py}. In this draft the script writes pending placeholders for the uncalibrated result fields; after the frozen protocol and main campaign are complete, running it with the main output directory generates the tables, curve and target-difference data, and result macros from the saved analysis artifacts without rerunning any experiment.\par
+\noindent The report figures and tables are generated by \texttt{report/build\_artifacts.py} from the saved main-study artifacts in \texttt{results/main\_experiment\_uniform\_104\_204} and the frozen protocol \texttt{configs/main\_study\_uniform.json}. The script generates the tables, curve and target-difference data, and result macros without rerunning any experiment.\par
 \endgroup
-
-\section{Ethics Statement}\label{sec:ethics}
-
-This study uses only computer-generated audio synthesized with the Dexed FM synthesizer and deterministic target-generation scripts. It involves no human participants, no personal or sensitive data, and no copyrighted or third-party recordings. The work is a methodological benchmark of search algorithms and carries no direct privacy, fairness, or dual-use concerns. Because the primary outcome is a spectral distance rather than a perceptual judgment, the report makes no claims about musical quality or listener preference, and the limitations of the metric are stated in Section~\ref{sec:discussion}.
 
 \section{AI Usage Statement}\label{sec:ai-usage}
 
 AI-assisted tools were used during this project to help implement and debug the experiment, calibration, and analysis code, and to help draft and edit report text and LaTeX formatting. The author defined the research question, fixed the experimental protocol and target suites, checked the implementation and statistical analysis, and verified all reported numbers and claims. All experimental data and results were produced by the repository's deterministic scripts from the frozen targets and saved run artifacts; AI tools did not generate or modify experimental data. The author takes full responsibility for the content of this report.
+
+\section{Ethics Statement}\label{sec:ethics}
+
+This study uses only computer-generated audio synthesized with the Dexed FM synthesizer and deterministic target-generation scripts. It involves no human participants, no personal or sensitive data, and no copyrighted or third-party recordings. The work is a methodological benchmark of search algorithms and carries no direct privacy, fairness, or dual-use concerns. Because the primary outcome is a spectral distance rather than a perceptual judgment, the report makes no claims about musical quality or listener preference, and the limitations of the metric are stated in Section~\ref{sec:discussion}.
 
 \bibliography{references}
 

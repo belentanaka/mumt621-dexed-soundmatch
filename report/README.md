@@ -6,31 +6,22 @@ Tests 2 and 4 (one and two complete FM pairs). The archived four-test
 main-v1min report is preserved locally in `report_main_v1min/` and in git
 history under the tag `main-v1min-report-frozen`.
 
-## Draft status
+## Build
 
-Calibration confirmation and the 240-run main campaign are not yet complete.
-By default the report builds with explicitly marked pending placeholders:
-
-```bash
-./report/build.sh
-```
-
-This writes `tables/per_methods.tex`, `tables/per_contrasts.tex`, and
-`tables/macros.tex` in placeholder mode and compiles `report/main.pdf`.
-
-## Final build
-
-After calibration and the main campaign finish, pass the completed main output
-directory and, optionally, the frozen protocol JSON so selected-configuration
-macros are populated:
+The report is built from the completed calibration and 240-run main campaign:
 
 ```bash
-./report/build.sh --results results/<main-output-dir> \
+./report/build.sh \
+  --results results/main_experiment_uniform_104_204 \
   --protocol configs/main_study_uniform.json
 ```
 
-The main output directory must contain `main_report.json` and a per-target
-summary `per_target.csv` with columns `test_number`, `target_idx`, `ga_mean`,
+This writes the result tables, macros, and plot data, then compiles
+`report/main.pdf`. Running `./report/build.sh` without arguments instead writes
+clearly marked pending placeholders for layout checks.
+
+The main output directory contains `main_report.json` and a per-target summary
+`per_target.csv` with columns `test_number`, `target_idx`, `ga_mean`,
 `random_mean`, `cma_mean`, and `difference_ga_minus_cma`.
 
 The script reads saved analysis artifacts only; it does not recompute

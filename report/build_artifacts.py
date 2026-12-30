@@ -156,6 +156,10 @@ def _build_tables(report: dict) -> None:
     )
 
 
+def _config_number(value: float) -> str:
+    return f"{float(value):.3f}".rstrip("0").rstrip(".")
+
+
 def _config_text(protocol: dict | None) -> tuple[str, str]:
     if protocol is None:
         return "\\Pending", "\\Pending"
@@ -164,16 +168,19 @@ def _config_text(protocol: dict | None) -> tuple[str, str]:
     cma = configs["cma"]
     mutation_prob_var = ga.get("mutation_prob_var")
     mutation_var_text = (
-        "automatic $1/N$" if mutation_prob_var is None else _fmt(mutation_prob_var)
+        "automatic $1/N$"
+        if mutation_prob_var is None
+        else _config_number(mutation_prob_var)
     )
     ga_text = (
         f"population ${int(ga['pop_size'])}$, offspring "
         f"${int(ga['n_offsprings'])}$, tournament pressure "
         f"${int(ga['tournament_pressure'])}$, per-gene crossover probability "
-        f"${_fmt(ga['crossover_prob_var'])}$, $\\eta_{{\\mathrm{{SBX}}}}="
-        f"{_fmt(ga['sbx_eta'])}$, mutation probability ${_fmt(ga['mutation_prob'])}$ "
+        f"${_config_number(ga['crossover_prob_var'])}$, "
+        f"$\\eta_{{\\mathrm{{SBX}}}}={_config_number(ga['sbx_eta'])}$, "
+        f"mutation probability ${_config_number(ga['mutation_prob'])}$ "
         f"with per-gene probability {mutation_var_text}, and "
-        f"$\\eta_m={_fmt(ga['mutation_eta'])}$"
+        f"$\\eta_m={_config_number(ga['mutation_eta'])}$"
     )
     population = cma.get("population_size")
     population_text = (
@@ -181,7 +188,7 @@ def _config_text(protocol: dict | None) -> tuple[str, str]:
     )
     cma_text = (
         f"population size {population_text}, "
-        f"$\\sigma_0={_fmt(cma['sigma0'])}$, and restart policy "
+        f"$\\sigma_0={_config_number(cma['sigma0'])}$, and restart policy "
         f"\\texttt{{{cma['restart_policy']}}}"
     )
     return ga_text, cma_text
@@ -384,6 +391,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
+def _resolve_repo_path(path: Path | None) -> Path | None:
+    if path is None or path.is_absolute():
+        return path
+    return REPO_ROOT / path
+
+
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     DATA_DIR.mkdir(parents=True, exist_ok=True)
@@ -392,7 +405,9 @@ def main(argv: list[str] | None = None) -> int:
         build_placeholder()
         print("Wrote pending report placeholders.")
     else:
-        build_final(args.results, args.protocol)
+        results_dir = _resolve_repo_path(args.results)
+        protocol_path = _resolve_repo_path(args.protocol)
+        build_final(results_dir, protocol_path)
         print(f"Wrote report artifacts from {args.results}.")
     return 0
 
