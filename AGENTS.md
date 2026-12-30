@@ -29,8 +29,8 @@ seed, and a new output directory. The run master seed and output directory are
 not yet chosen.
 
 All three searches are implemented with pymoo 0.6.2.1 in
-`lib/search_random.py`, `lib/search_ga.py`, and `lib/search_cma.py`, sharing
-`lib/search_common.py`: `RandomSearch` wraps pymoo's `RandomSearch`, `GASearch`
+`lib/search/random.py`, `lib/search/ga.py`, and `lib/search/cma.py`, sharing
+`lib/search/common.py`: `RandomSearch` wraps pymoo's `RandomSearch`, `GASearch`
 uses pymoo's `GA` with tournament selection, SBX, polynomial mutation, fitness
 survival, and duplicate elimination disabled, and `CMASearch` uses a pymoo
 `Algorithm` adapter with the pycma numerical engine for exact-budget partial
@@ -68,8 +68,8 @@ never be used as main target seeds. The archived four-test main-v1min campaign
 (`results/main_experiment_v1min_20270402`) remains frozen and unchanged.
 Calibration runners, campaign integration, analysis, report changes, fresh
 pilot suites, and the new run seed/output directory are not implemented yet;
-the pymoo-backed search modules `lib/search_random.py`, `lib/search_ga.py`,
-`lib/search_cma.py`, `lib/search_common.py`, and their split unit tests are
+the pymoo-backed search modules `lib/search/random.py`, `lib/search/ga.py`,
+`lib/search/cma.py`, `lib/search/common.py`, and their split unit tests are
 implemented.
 
 ## Archived four-test research design (main-v1min)
@@ -184,25 +184,34 @@ Active modules and tests:
 - `lib/base_preset.py`: canonical fixed base preset fixing DX7 algorithm 0,
   feedback 0, transpose 24, neutral LFO/pitch/scaling fields, and silent
   operators 5-6.
-- `lib/target_quality.py`: pure-NumPy target feature extraction and minimal
-  core-only gates.
-- `lib/target_gen.py`: canonical v1min deterministic target generator and
-  schema-v1 artifacts; `configs/target_gen_pilot_v1min.json` and
+- `lib/targets/`: canonical v1min deterministic target generation.
+  - `config.py`: `TargetPriorConfig`, `TargetGenConfig`, validation,
+    serialization, reserved-seed constants, and `validate_seed_for_config`.
+  - `quality.py`: pure-NumPy target feature extraction and minimal core-only
+    gates.
+  - `sampling.py`: deterministic native-preset sampling, candidate RNGs,
+    native keys, and diversity descriptors.
+  - `evaluation.py`: `CandidateOutcome` and parallel candidate-pool evaluation.
+  - `selection.py`: stratified diversity selection, pool summaries, and
+    `TargetGenerationError`.
+  - `generation.py`: canonical target-suite orchestration, manifests, and
+    schema-v1 artifacts.
+  `configs/target_gen_pilot_v1min.json` and
   `configs/target_gen_main_v1min.json` are the frozen pilot/main configs.
-  `exp/generate_targets.py` is the target-generation CLI. Tests:
-  `tests/test_target_quality.py` and `tests/test_target_gen.py`.
+  `exp/generate_targets.py` is the target-generation CLI. Tests live under
+  `tests/targets/`.
 - `lib/evaluator.py`: `MRSTFTLossSpec`, `build_mrstft_loss`,
   `TargetEvaluator`, trace validation, and `BestSoFarLogger`. Candidate audio
   is always passed first to the frozen auraloss loss configuration; candidate
   losses are never cached. Tests: `tests/test_evaluator.py`.
-- `lib/search_common.py`: shared pymoo `Problem` adapter (`_ObjectiveProblem`),
+- `lib/search/common.py`: shared pymoo `Problem` adapter (`_ObjectiveProblem`),
   normalized-genome constants, validators, and result helpers for the active
   searches. Every candidate is evaluated and counted once with no caching or
   duplicate filtering.
-- `lib/search_random.py`: pymoo-backed `RandomSearch`, `RandomSearchConfig`,
+- `lib/search/random.py`: pymoo-backed `RandomSearch`, `RandomSearchConfig`,
   and `RandomSearchResult`; default budget 40,000 evaluations; uses a
-  budget-dividing batch size. Tests: `tests/test_search_random.py`.
-- `lib/search_ga.py`: pymoo-backed `GASearch`, `GAConfig`,
+  budget-dividing batch size. Tests: `tests/search/test_random.py`.
+- `lib/search/ga.py`: pymoo-backed `GASearch`, `GAConfig`,
   `GAGenerationRecord`, and `GAResult`; uses pymoo `GA` with tournament
   selection, SBX, polynomial mutation, fitness survival, duplicate elimination
   disabled, and exact-budget validation. Defaults: 40,000 evaluations,
@@ -210,16 +219,16 @@ Active modules and tests:
   `crossover_prob_var=0.5`, `sbx_eta=15`, `mutation_prob=1.0`,
   `mutation_prob_var=None` (pymoo automatic `1/N`), `mutation_eta=20`, giving
   200 initial evaluations plus 199 offspring generations of 200. Tests:
-  `tests/test_search_ga.py`.
-- `lib/search_cma.py`: pymoo `Algorithm` adapter (`CMASearch`, `CMAConfig`,
+  `tests/search/test_ga.py`.
+- `lib/search/cma.py`: pymoo `Algorithm` adapter (`CMASearch`, `CMAConfig`,
   `CMAResult`, `CMAGenerationRecord`) using pycma (`cma` 4.6.0) as numerical
   engine with `BoundTransform`, injected-Generator `randn`, exact evaluation
   budget including partial final batches (not used for CMA state updates), and
   `"none"`/`"ipop"` restarts; BIPOP is not implemented. Defaults: 40,000
   evaluations, `population_size=None`, `sigma0=0.1`. Tests:
-  `tests/test_search_cma.py`.
+  `tests/search/test_cma.py`.
 - The earlier all-in-one `lib/pymoo_search.py` and the legacy archive/shims
-  were removed. All active searches live in `lib/search_*.py` using pymoo
+  were removed. All active searches live in `lib/search/` using pymoo
   0.6.2.1. GA and random search share a matching initial population under the
   same seed (CRN); CMA-ES uses its own recorded RNG stream.
 - `report/`: archived class report reading frozen main-v1min results; report
@@ -245,14 +254,16 @@ run seed/output directory remain to be implemented.
 - Run the smoke script from the repository root:
   `.venv/bin/python tests/smoke_test.py`.
 - Run the active search test suites:
-  `PYTHONPATH=. .venv/bin/python -m unittest tests.test_search_random
-  tests.test_search_ga tests.test_search_cma -v`.
+  `PYTHONPATH=. .venv/bin/python -m unittest tests.search.test_random
+  tests.search.test_ga tests.search.test_cma -v`.
 - Run the evaluator and shared-infrastructure test suites:
   `PYTHONPATH=. .venv/bin/python -m unittest tests.test_evaluator
   tests.test_param_space -v`.
-- Run the consolidated target test suites:
-  `PYTHONPATH=. .venv/bin/python -m unittest tests.test_target_quality
-  tests.test_target_gen -v`.
+- Run the target test suites:
+  `PYTHONPATH=. .venv/bin/python -m unittest tests.targets.test_config
+  tests.targets.test_quality tests.targets.test_sampling
+  tests.targets.test_evaluation tests.targets.test_selection
+  tests.targets.test_generation -v`.
 - Generate v1min pilot targets (fresh non-main seed/output directory; example
   uses reserved pilot seed `20270314`):
   `.venv/bin/python exp/generate_targets.py --seed 20270314 --config

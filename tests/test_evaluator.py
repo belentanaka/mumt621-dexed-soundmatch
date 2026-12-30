@@ -17,7 +17,7 @@ from lib.evaluator import (
     build_mrstft_loss,
     validate_trace_arrays,
 )
-from lib.search_ga import GAConfig, GASearch
+from lib.search.ga import GAConfig, GASearch
 from lib.param_space import ParamSpace
 from lib.synth import Synth
 

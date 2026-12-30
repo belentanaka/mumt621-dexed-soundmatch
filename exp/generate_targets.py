@@ -17,13 +17,13 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from lib.target_gen import (
+from lib.targets.config import (
     RESERVED_CALIBRATION_AND_V1_MAIN_SEEDS,
     RESERVED_PILOT_SEEDS,
     TargetGenConfig,
-    TargetGenerationError,
-    generate_target_suite,
 )
+from lib.targets.generation import generate_target_suite
+from lib.targets.selection import TargetGenerationError
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:

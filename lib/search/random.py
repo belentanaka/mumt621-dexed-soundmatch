@@ -13,7 +13,7 @@ from pymoo.operators.sampling.rnd import FloatRandomSampling
 from pymoo.optimize import minimize
 from pymoo.termination import get_termination
 
-from lib.search_common import (
+from lib.search.common import (
     DEFAULT_BUDGET,
     Evaluate,
     Genome,

@@ -5,7 +5,7 @@ import unittest
 import numpy as np
 
 from lib.evaluator import BestSoFarLogger
-from lib.search_cma import CMAConfig, CMASearch
+from lib.search.cma import CMAConfig, CMASearch
 
 
 def make_cma_config(**overrides):

@@ -5,8 +5,8 @@ import unittest
 import numpy as np
 
 from lib.evaluator import BestSoFarLogger
-from lib.search_ga import GAConfig, GASearch
-from lib.search_random import RandomSearch, RandomSearchConfig
+from lib.search.ga import GAConfig, GASearch
+from lib.search.random import RandomSearch, RandomSearchConfig
 
 
 def make_ga_config(**overrides):

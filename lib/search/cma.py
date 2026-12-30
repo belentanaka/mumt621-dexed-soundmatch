@@ -19,7 +19,7 @@ from pymoo.core.termination import NoTermination
 from pymoo.optimize import minimize
 from pymoo.termination import get_termination
 
-from lib.search_common import (
+from lib.search.common import (
     DEFAULT_BUDGET,
     HIGH,
     LOW,

@@ -5,7 +5,7 @@ import unittest
 import numpy as np
 
 from lib.evaluator import BestSoFarLogger
-from lib.search_random import RandomSearch, RandomSearchConfig
+from lib.search.random import RandomSearch, RandomSearchConfig
 
 
 class SearchRandomConfigTests(unittest.TestCase):

@@ -7,7 +7,7 @@ import unittest
 import numpy as np
 
 from lib.base_preset import make_base_preset
-from lib.target_quality import (
+from lib.targets.quality import (
     QualityConfig,
     RenderSpec,
     SynthRenderer,
