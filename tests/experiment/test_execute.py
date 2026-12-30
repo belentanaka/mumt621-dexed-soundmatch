@@ -9,6 +9,7 @@ from lib.experiment.execute import execute_run
 from lib.experiment.spec import RunSpec, TargetRef
 from lib.search.cma import CMAConfig
 from lib.search.ga import GAConfig
+from lib.search.random import RandomSearchConfig
 
 
 class FakeEvaluator:
@@ -52,6 +53,11 @@ class ExecuteRunTests(unittest.TestCase):
 
     def test_cma_run_has_exact_budget(self):
         result = self.run_with_fake(CMAConfig(n_evaluations=8, sigma0=0.2))
+        self.assertEqual(result.fitness.size, 8)
+        self.assertEqual(result.best_fitness, float(result.best_so_far[-1]))
+
+    def test_random_search_run_has_exact_budget(self):
+        result = self.run_with_fake(RandomSearchConfig(n_evaluations=8))
         self.assertEqual(result.fitness.size, 8)
         self.assertEqual(result.best_fitness, float(result.best_so_far[-1]))
 

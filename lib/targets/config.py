@@ -9,33 +9,25 @@ from typing import Any
 
 import numpy as np
 
+from lib.seeds import (
+    EXPLORATORY_PILOT_TARGET_SEEDS,
+    LEGACY_RESERVED_TARGET_SEEDS,
+    RETIRED_SEED_ASSIGNMENTS,
+    assignments as seed_assignments,
+)
+
 CANDIDATE_OPERATORS = (0, 1, 2, 3)
 CARRIERS = (0, 2)
 MODULATORS = (1, 3)
 
-RESERVED_CALIBRATION_AND_V1_MAIN_SEEDS = (
-    300,
-    666,
-    700,
-    999,
-    20270101,
-    20270401,
+RESERVED_CALIBRATION_AND_V1_MAIN_SEEDS = LEGACY_RESERVED_TARGET_SEEDS
+RESERVED_RETIRED_PILOT_SEEDS = tuple(
+    item.number
+    for item in RETIRED_SEED_ASSIGNMENTS
+    if item.kind == "target"
 )
-RESERVED_RETIRED_PILOT_SEEDS = (
-    20270601,
-    20270602,
-    20270701,
-)
-RESERVED_PILOT_SEEDS = (
-    20270311,
-    20270312,
-    20270313,
-    20270314,
-    20270315,
-    20270316,
-    101,
-    102,
-    103,
+RESERVED_PILOT_SEEDS = EXPLORATORY_PILOT_TARGET_SEEDS + tuple(
+    item.number for item in seed_assignments("target")
 )
 
 Range = tuple[int, int]

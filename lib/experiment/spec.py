@@ -14,8 +14,9 @@ import numpy as np
 from lib.evaluation.evaluator import validate_trace_arrays
 from lib.search.cma import CMAConfig
 from lib.search.ga import GAConfig
+from lib.search.random import RandomSearchConfig
 
-SearchConfig = GAConfig | CMAConfig
+SearchConfig = GAConfig | CMAConfig | RandomSearchConfig
 
 _ID_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")
 
@@ -62,6 +63,9 @@ def search_config_to_dict(config: SearchConfig) -> dict[str, Any]:
     if isinstance(config, CMAConfig):
         data = asdict(config)
         return {"method": "cma", **data}
+    if isinstance(config, RandomSearchConfig):
+        data = asdict(config)
+        return {"method": "random", **data}
     raise TypeError(f"unsupported search config type: {type(config).__name__}")
 
 
@@ -74,6 +78,8 @@ def search_config_from_dict(data: Mapping[str, Any]) -> SearchConfig:
         config: SearchConfig = GAConfig(**values)
     elif method == "cma":
         config = CMAConfig(**values)
+    elif method == "random":
+        config = RandomSearchConfig(**values)
     else:
         raise ValueError(f"unknown search method: {method!r}")
     if not isinstance(config.n_evaluations, int) or config.n_evaluations <= 0:
@@ -86,6 +92,8 @@ def _search_method(config: SearchConfig) -> str:
         return "ga"
     if isinstance(config, CMAConfig):
         return "cma"
+    if isinstance(config, RandomSearchConfig):
+        return "random"
     raise TypeError(f"unsupported search config type: {type(config).__name__}")
 
 

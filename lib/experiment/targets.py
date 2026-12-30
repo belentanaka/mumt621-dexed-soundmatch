@@ -81,6 +81,11 @@ class TargetSuite:
             raise ValueError(f"target suite has no test {test_idx}")
         return tuple(int(op) for op in self._tests[test_idx]["active_ops_zero_based"])
 
+    def target_count(self, test_idx: int) -> int:
+        if test_idx not in self._tests:
+            raise ValueError(f"target suite has no test {test_idx}")
+        return len(self._tests[test_idx].get("targets", []))
+
     def resolve(self, ref: TargetRef) -> ResolvedTarget:
         test = self._tests.get(ref.test_idx)
         if test is None:

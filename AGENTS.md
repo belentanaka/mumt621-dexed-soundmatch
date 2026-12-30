@@ -82,10 +82,11 @@ non-main pilot seeds and must never be used as main target seeds. The archived
 four-test main-v1min campaign
 (`results/main_experiment_v1min_20270402`), its target suite
 `results/targets_main_seed20270401`, and the old v1min configs remain frozen
-and unchanged. The shared experiment runner and calibration runner/analysis
-are implemented. Fresh pilot/main target suites, the main campaign
-builder/CLI, report updates, and the main run/target seed assignments and
-output directory are not yet created.
+and unchanged. The shared experiment runner, calibration runner/analysis,
+central seed registry, and main-study protocol/campaign/analysis code are
+implemented. Fresh pilot/main target suites, the frozen main protocol, the
+main run/target/bootstrap seed assignments and output directory, and actual
+main runs/reports are not yet created.
 
 ## Archived four-test research design (main-v1min)
 
@@ -264,9 +265,16 @@ and selection rules. `exp/calibrate_search.py` exposes separate `screen`,
 `confirm`, and `report` commands. Tests are under `tests/experiment/` and
 `tests/calibration/`.
 
-For the active method-comparison study, the main campaign controller/CLI,
-fresh pilot/main target suites, report updates, and the main run seed, target
-seed, and output directory remain to be implemented.
+The main-study code in `lib/main_study/` defines the frozen protocol,
+240-run campaign builder, and raw-MRFTST-only analysis. Its freeze and run
+CLIs are `exp/freeze_main_study.py` and `exp/run_main_study.py`. The shared
+executor now supports random search as well as GA and CMA-ES. The central
+registry in `lib/seeds.py` is the authority for assigned and retired seeds;
+`next_available` is informational and never allocates implicitly.
+
+For the active method-comparison study, fresh pilot/main target suites, main
+seed assignments, the frozen main protocol, and actual main runs/report
+generation remain to be done.
 
 ## Environment and commands
 
@@ -293,11 +301,13 @@ seed, and output directory remain to be implemented.
   `.venv/bin/python exp/generate_targets.py --seed 101 --config
   configs/target_gen_pilot_uniform.json --out-dir
   results/targets_pilot_uniform_seed101 --no-mrstft`.
-- Run the experiment and calibration test suites:
-  `PYTHONPATH=. .venv/bin/python -m unittest tests.experiment.test_spec
-  tests.experiment.test_execute tests.experiment.test_store
-  tests.experiment.test_campaign tests.calibration.test_plan
-  tests.calibration.test_analysis -v`.
+- Run the experiment, calibration, and main-study infrastructure tests:
+  `PYTHONPATH=. .venv/bin/python -m unittest tests.test_seeds
+  tests.experiment.test_spec tests.experiment.test_execute
+  tests.experiment.test_store tests.experiment.test_campaign
+  tests.calibration.test_plan tests.calibration.test_analysis
+  tests.main_study.test_protocol tests.main_study.test_campaign
+  tests.main_study.test_analysis -v`.
 - Calibration CLI (requires the seed-101 and seed-102 suites):
   `.venv/bin/python exp/calibrate_search.py screen --targets
   results/targets_pilot_uniform_seed101 --output
@@ -371,8 +381,9 @@ seed, and output directory remain to be implemented.
   v2/v1min pilot seeds `20270311`–`20270316` (with holdout `20270312`), new
   method-comparison target seeds `101` (screening), `102` (confirmation), and
   `103` (scratch), and retired seeds `20270601`, `20270602`, and `20270701`
-  must never be used as main target seeds. Seed allocation is registry-based:
-  100s target generation, 200s search-run/bootstrap streams, campaigns named
+  must never be used as main target seeds. Seed allocation is registry-based in
+  `lib/seeds.py`: 100s target generation, 200s search-run/bootstrap streams,
+  campaigns named
   by role. The next unused numbers are assigned once when the main design is
   frozen and are never reassigned. Do not overwrite v1 or v1min target suites
   or results; any new main target suite requires a fresh frozen config, fresh

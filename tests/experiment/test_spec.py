@@ -11,6 +11,7 @@ from lib.experiment.spec import (
 )
 from lib.search.cma import CMAConfig
 from lib.search.ga import GAConfig
+from lib.search.random import RandomSearchConfig
 
 
 class ExperimentSpecTests(unittest.TestCase):
@@ -18,6 +19,7 @@ class ExperimentSpecTests(unittest.TestCase):
         for config in (
             GAConfig(n_evaluations=8, pop_size=4, n_offsprings=4),
             CMAConfig(n_evaluations=8, sigma0=0.2, restart_policy="ipop"),
+            RandomSearchConfig(n_evaluations=8),
         ):
             self.assertEqual(
                 search_config_from_dict(search_config_to_dict(config)),

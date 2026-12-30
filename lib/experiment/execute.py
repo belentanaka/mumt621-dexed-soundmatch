@@ -9,6 +9,7 @@ from lib.experiment.spec import RawRunResult, RunSpec
 from lib.experiment.targets import ResolvedTarget
 from lib.search.cma import CMAConfig, CMASearch
 from lib.search.ga import GAConfig, GASearch
+from lib.search.random import RandomSearch, RandomSearchConfig
 
 
 def execute_run(
@@ -27,7 +28,9 @@ def execute_run(
         device=device,
     )
     n_genes = int(evaluator.n_params)
-    if isinstance(spec.search_config, (GAConfig, CMAConfig)):
+    if isinstance(
+        spec.search_config, (GAConfig, CMAConfig, RandomSearchConfig)
+    ):
         spec.search_config.validate(n_genes)
     else:
         raise TypeError("unsupported search configuration")
@@ -42,8 +45,15 @@ def execute_run(
             spec.search_config,
             rng,
         ).run()
-    else:
+    elif isinstance(spec.search_config, CMAConfig):
         result = CMASearch(
+            logger,
+            n_genes,
+            spec.search_config,
+            rng,
+        ).run()
+    else:
+        result = RandomSearch(
             logger,
             n_genes,
             spec.search_config,

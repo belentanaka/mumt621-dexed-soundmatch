@@ -9,6 +9,7 @@ from typing import Any, Mapping, TYPE_CHECKING
 
 from lib.experiment.spec import CampaignSpec, RunSpec, TargetRef
 from lib.experiment.targets import TargetSuite
+from lib.seeds import require_seed
 from lib.search.cma import CMAConfig
 from lib.search.ga import GAConfig
 
@@ -16,16 +17,15 @@ if TYPE_CHECKING:
     from lib.calibration.analysis import ScreeningReport
 
 TARGET_SEEDS = {
-    "screen": 101,
-    "confirm": 102,
-    "scratch": 103,
+    "screen": require_seed("target", "uniform_pilot_screen"),
+    "confirm": require_seed("target", "uniform_pilot_confirm"),
+    "scratch": require_seed("target", "uniform_pilot_scratch"),
 }
-RETIRED_TARGET_SEEDS = (20270601, 20270602, 20270701)
 RUN_SEEDS = {
-    "screen": 201,
-    "confirm": 202,
+    "screen": require_seed("run", "calibration_screen"),
+    "confirm": require_seed("run", "calibration_confirm"),
 }
-BOOTSTRAP_SEED = 203
+BOOTSTRAP_SEED = require_seed("bootstrap", "calibration")
 METHOD_CODES = {"ga": 1, "cma": 2}
 
 SCREEN_BUDGET = 4_000
