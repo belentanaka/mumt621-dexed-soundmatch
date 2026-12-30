@@ -9,8 +9,8 @@ import auraloss
 import numpy as np
 import torch
 
-from lib.base_preset import make_base_preset
-from lib.evaluator import (
+from lib.core.base_preset import make_base_preset
+from lib.evaluation.evaluator import (
     BestSoFarLogger,
     MRSTFTLossSpec,
     TargetEvaluator,
@@ -18,8 +18,8 @@ from lib.evaluator import (
     validate_trace_arrays,
 )
 from lib.search.ga import GAConfig, GASearch
-from lib.param_space import ParamSpace
-from lib.synth import Synth
+from lib.core.param_space import ParamSpace
+from lib.core.synth import Synth
 
 
 def auraloss_default_mrstft_loss(audio1, audio2, sample_rate=44100):

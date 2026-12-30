@@ -6,7 +6,7 @@ import unittest
 
 import numpy as np
 
-from lib.base_preset import make_base_preset
+from lib.core.base_preset import make_base_preset
 from lib.targets.config import RangeTable
 from lib.targets.sampling import (
     candidate_rng,

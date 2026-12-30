@@ -5,8 +5,8 @@ import unittest
 import numpy as np
 from dexed import Preset
 
-from lib.base_preset import make_base_preset
-from lib.param_space import ParamSpace
+from lib.core.base_preset import make_base_preset
+from lib.core.param_space import ParamSpace
 
 GENE_FIELDS = (
     "op_env_rates",

@@ -11,8 +11,8 @@ import unittest
 
 import numpy as np
 
-from lib.base_preset import make_base_preset
-from lib.param_space import ParamSpace
+from lib.core.base_preset import make_base_preset
+from lib.core.param_space import ParamSpace
 from lib.targets.config import GateConfig, TargetGenConfig
 from lib.targets.generation import (
     RenderSpec,

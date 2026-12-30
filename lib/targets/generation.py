@@ -16,9 +16,9 @@ import wave
 
 import numpy as np
 
-from lib.base_preset import base_preset_hash, make_base_preset
-from lib.param_space import ParamSpace
-from lib.synth import Synth
+from lib.core.base_preset import base_preset_hash, make_base_preset
+from lib.core.param_space import ParamSpace
+from lib.core.synth import Synth
 from lib.targets.config import (
     RESERVED_PILOT_SEEDS,
     GateConfig,

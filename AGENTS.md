@@ -180,18 +180,20 @@ earlier history), while frozen results and report artifacts remain in place.
 
 Active modules and tests:
 
-- `lib/synth.py`: `Synth` wrapper around `DexedSynth`; centralizes render
-  constants (`SAMPLE_RATE=44100`, `MIDI_NOTE=60`, `VELOCITY=100`,
-  `NOTE_DURATION=1.5`, `RENDER_DURATION=2.0`) and exposes `load_patch`,
-  `load_preset`, and `render`. The 2-second render profile is unchanged.
+- `lib/core/`: shared domain primitives with no dependency on other `lib/`
+  packages.
+  - `synth.py`: `Synth` wrapper around `DexedSynth`; centralizes render
+    constants (`SAMPLE_RATE=44100`, `MIDI_NOTE=60`, `VELOCITY=100`,
+    `NOTE_DURATION=1.5`, `RENDER_DURATION=2.0`) and exposes `load_patch`,
+    `load_preset`, and `render`. The 2-second render profile is unchanged.
+  - `param_space.py`: `ParamSpace` over the fixed base `Preset`, with
+    normalized-genome decode/encode quantization and fixed-field handling.
+    Tests: `tests/core/test_param_space.py`.
+  - `base_preset.py`: canonical fixed base preset fixing DX7 algorithm 0,
+    feedback 0, transpose 24, neutral LFO/pitch/scaling fields, and silent
+    operators 5-6.
 - `tests/smoke_test.py`: standalone smoke script checking self-loss and
   contrast loss.
-- `lib/param_space.py`: `ParamSpace` over the fixed base `Preset`, with
-  normalized-genome decode/encode quantization and fixed-field handling.
-  Tests: `tests/test_param_space.py`.
-- `lib/base_preset.py`: canonical fixed base preset fixing DX7 algorithm 0,
-  feedback 0, transpose 24, neutral LFO/pitch/scaling fields, and silent
-  operators 5-6.
 - `lib/targets/`: uniform-range deterministic target generation for tests 2
   and 4 only.
   - `config.py`: `RangeTable`, `GateConfig`, `TargetGenConfig`, active-set and
@@ -208,10 +210,11 @@ Active modules and tests:
   git history. `exp/generate_targets.py` is the target-generation CLI. Tests
   live under `tests/targets/` (`test_config`, `test_sampling`,
   `test_generation`).
-- `lib/evaluator.py`: `MRSTFTLossSpec`, `build_mrstft_loss`,
-  `TargetEvaluator`, trace validation, and `BestSoFarLogger`. Candidate audio
-  is always passed first to the frozen auraloss loss configuration; candidate
-  losses are never cached. Tests: `tests/test_evaluator.py`.
+- `lib/evaluation/`: audio-fitness layer depending on `lib/core/`.
+  - `evaluator.py`: `MRSTFTLossSpec`, `build_mrstft_loss`, `TargetEvaluator`,
+    trace validation, and `BestSoFarLogger`. Candidate audio is always passed
+    first to the frozen auraloss loss configuration; candidate losses are
+    never cached. Tests: `tests/evaluation/test_evaluator.py`.
 - `lib/search/common.py`: shared pymoo `Problem` adapter (`_ObjectiveProblem`),
   normalized-genome constants, validators, and result helpers for the active
   searches. Every candidate is evaluated and counted once with no caching or
@@ -265,8 +268,8 @@ run seed/output directory remain to be implemented.
   `PYTHONPATH=. .venv/bin/python -m unittest tests.search.test_random
   tests.search.test_ga tests.search.test_cma -v`.
 - Run the evaluator and shared-infrastructure test suites:
-  `PYTHONPATH=. .venv/bin/python -m unittest tests.test_evaluator
-  tests.test_param_space -v`.
+  `PYTHONPATH=. .venv/bin/python -m unittest tests.evaluation.test_evaluator
+  tests.core.test_param_space -v`.
 - Run the target test suites:
   `PYTHONPATH=. .venv/bin/python -m unittest tests.targets.test_config
   tests.targets.test_sampling tests.targets.test_generation -v`.
@@ -290,8 +293,8 @@ run seed/output directory remain to be implemented.
 - auraloss 0.4.0 provides `MultiResolutionSTFTLoss`, not
   `MultiScaleSTFTLoss`. The final spectral loss is settled to the default
   `MultiResolutionSTFTLoss(sample_rate=44100)` settings recorded in
-  `MRSTFTLossSpec` (see `lib/evaluator.py`), verified bit-identical to
-  auraloss defaults. Use these same settings for calibration, main GA, random
+  `MRSTFTLossSpec` (see `lib/evaluation/evaluator.py`), verified bit-identical
+  to auraloss defaults. Use these same settings for calibration, main GA, random
   search, CMA-ES, and final evaluation; all methods must share the same device
   and this loss configuration. Its spectral-convergence term divides by the
   second argument (`target`), and silent-audio behavior is strongly
@@ -352,7 +355,7 @@ method-comparison study's settled scope and calibration plan are documented
 under "Current method-comparison direction (in progress)".
 
 - Render constants: `NOTE_DURATION=1.5`, `RENDER_DURATION=2.0` (2.0 s total
-  audio), fixed pitch/velocity unchanged from `lib/synth.py`.
+  audio), fixed pitch/velocity unchanged from `lib/core/synth.py`.
 - Target suite: old v1 main targets (`configs/archive/target_gen_main_v1.json`,
   seed `20270101`, `results/targets_main_seed20270101`) are archived with tag
   `main-v1-frozen`. The archived v1min generator (v1 priors + v1 selection +

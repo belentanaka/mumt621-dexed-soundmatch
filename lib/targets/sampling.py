@@ -7,7 +7,7 @@ from collections.abc import Iterable
 import numpy as np
 from dexed import Preset
 
-from lib.base_preset import make_base_preset
+from lib.core.base_preset import make_base_preset
 from lib.targets.config import Range, RangeTable, validate_active_set
 
 

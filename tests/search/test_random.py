@@ -4,7 +4,7 @@ import unittest
 
 import numpy as np
 
-from lib.evaluator import BestSoFarLogger
+from lib.evaluation.evaluator import BestSoFarLogger
 from lib.search.random import RandomSearch, RandomSearchConfig
 
 

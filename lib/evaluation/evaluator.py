@@ -22,9 +22,9 @@ import auraloss
 import numpy as np
 import torch
 
-from lib.base_preset import make_base_preset
-from lib.param_space import ParamSpace
-from lib.synth import Synth
+from lib.core.base_preset import make_base_preset
+from lib.core.param_space import ParamSpace
+from lib.core.synth import Synth
 
 
 @dataclass(frozen=True)
