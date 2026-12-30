@@ -5,13 +5,76 @@ Renamed from `dexed-soundmatch`; the fixed base preset identifier
 
 ## Project goal
 
-Research code for genetic-algorithm sound matching with the Dexed FM
-synthesizer. The study asks how the number of active operators in a fixed DX7
-routing affects a GA's ability to match a target sound, compared with a
-budget-matched random-search baseline. Fitness is an audio-based multi-scale
-spectral distance computed with auraloss; parameter error is diagnostic only.
+Research code for sound matching with the Dexed FM synthesizer. The archived
+four-test main-v1min study asked how the number of active operators in a fixed
+DX7 routing affects a GA's ability to match a target sound, compared with a
+budget-matched random-search baseline. The active direction is a fresh,
+budget-matched method comparison of GA, random search, and CMA-ES on complete
+FM stacks only (tests 2 and 4). Fitness is an audio-based multi-scale spectral
+distance computed with auraloss; parameter error is diagnostic only.
 
-## Fixed research design
+## Current method-comparison direction (in progress)
+
+The active study compares GA, uniform random search, and CMA-ES on:
+
+- Test 2: one complete FM pair (proposal operators 1-2; 24 genes).
+- Test 4: two complete FM pairs (proposal operators 1-4; 48 genes).
+
+Tests 1 and 3 are excluded from the new study. The benchmark reuses the frozen
+tests 2 and 4 targets from `results/targets_main_seed20270401` (8 targets per
+test, 16 targets total) with the unchanged 2-second render profile. The
+planned main campaign is 2 tests x 8 targets x 5 seeds x 3 methods = 240 fresh
+runs, with exactly 40,000 evaluations per run, a new committed run master
+seed, and a new output directory. The run master seed and output directory are
+not yet chosen.
+
+All three searches are implemented in `lib/pymoo_search.py` using pymoo
+0.6.2.1: `RandomSearch` wraps pymoo's `RandomSearch`, `GASearch` uses pymoo's
+`GA` with tournament selection, SBX, polynomial mutation, fitness survival,
+and duplicate elimination disabled, and `CMASearch` uses a pymoo `Algorithm`
+adapter with the pycma numerical engine for exact-budget partial generations
+and IPOP restarts. The old custom search implementations now live in
+`lib/archive/ga_search.py` and `lib/archive/random_search.py`, with
+compatibility shims at `lib/ga_search.py` and `lib/random_search.py`; they
+remain frozen for the archived main-v1min experiment, calibration, and tests,
+and are not used by the new method-comparison study. GA and random search
+remain CRN-paired (matching first populations); CMA-ES
+uses its own recorded RNG stream. The primary contrast is GA - CMA-ES, with
+GA - RS and CMA - RS as reference contrasts. Primary reporting remains raw
+MRSTFT distance at the fixed budget, with per-test results for the one-pair and
+two-pair conditions; no four-level operator-count trend is claimed.
+
+Both the pymoo GA and CMA-ES will be calibrated for this study on fresh
+reserved non-main pilot suites using tests 2 and 4 with 3 replicates per
+target/config. Seed `20270601` is the screening/tune pilot suite and seed
+`20270602` is the holdout/confirmation pilot suite; both suites are to be
+generated with the frozen v1min pilot config and added to the reserved-seed
+guards before use. Screening runs the GA grid and a comparable CMA-ES grid at
+4,000 evaluations on pilot targets 0-1 per test, reps 0-2. Confirmation runs
+the top two configurations plus each method's anchor at 40,000 evaluations on
+holdout pilot targets 0-3 per test, reps 0-2. Pymoo GA's provisional anchor is
+the settled 200/200 population structure (`pop_size=200`, `n_offsprings=200`,
+`tournament_pressure=2`, `crossover_prob_var=0.5`, `sbx_eta=15`,
+`mutation_prob=1.0`, `mutation_prob_var=None` (pymoo's automatic `1/N`),
+`mutation_eta=20`); CMA-ES's anchor is its pymoo-default-like configuration
+(`population_size=None`, `sigma0=0.1`, `restart_policy="none"`). A challenger
+replaces the anchor only if its paired target-cluster bootstrap 95% CI
+excludes zero favorably. Calibration uses the established
+`best / silence_loss` normalization and cross-test pooled rankings;
+main-study reporting uses raw MRSTFT only.
+
+Seeds `20270601` and `20270602` are reserved non-main pilot seeds and must
+never be used as main target seeds. The archived four-test main-v1min campaign
+(`results/main_experiment_v1min_20270402`) remains frozen and unchanged.
+Calibration runners, campaign integration, analysis, report changes, fresh
+pilot suites, and the new run seed/output directory are not implemented yet;
+`lib/pymoo_search.py` and its unit tests are implemented.
+
+## Archived four-test research design (main-v1min)
+
+The following describes the archived four-test main-v1min study and remains
+frozen. Do not apply its claims to the active method-comparison study, and do
+not overwrite its targets, runs, or report.
 
 - Use DX7 algorithm 1, which is `algorithm=0` in dexed-py. The proposal numbers
   operators 1-6, while dexed-py arrays are zero-based.
@@ -99,10 +162,14 @@ configuration, but the GA genome and rendering path are normalized floats and
 
 ## Current implementation
 
-The repository is in early development. The main experiment runner, analysis,
-main-v1min target suite, and main campaign are complete. GA calibration is
-complete for the Lean and short v1min campaigns, and `GAConfig` defaults are
-frozen from the short v1min calibration report.
+The repository is in early development. The archived four-test main-v1min
+study is complete: its target suite, experiment runner, analysis, and campaign
+are finished. GA calibration is complete for the Lean and short v1min
+campaigns, and `GAConfig` defaults are frozen from the short v1min calibration
+report. For the active method-comparison study, the pymoo-backed random
+search, GA, and CMA-ES and their synthetic unit tests exist so far;
+calibration, campaign integration, analysis, and report changes are still to
+be implemented.
 
 - `lib/synth.py`: working `Synth` wrapper around `DexedSynth`. Centralizes
   render constants and exposes `load_patch`, `load_preset`, and `render`.
@@ -120,11 +187,11 @@ frozen from the short v1min calibration report.
   quantization across field scales, fixed-field preservation and isolation,
   encode projection/clamping, and genome validation. Run with
   `PYTHONPATH=. .venv/bin/python -m unittest tests.test_param_space -v`.
-- `lib/ga_search.py`: working `GASearch` over normalized float genomes with
-  an injected `evaluate(genome) -> float` objective; it does not render audio
-  or decode presets. Implements generational `(mu + lambda)` selection with
-  fixed generations, binary tournament parent selection, whole-genome
-  DEAP-compatible bounded SBX (per-gene crossover gate
+- `lib/archive/ga_search.py`: frozen legacy `GASearch` over normalized float
+  genomes with an injected `evaluate(genome) -> float` objective; it does not
+  render audio or decode presets. Implements generational `(mu + lambda)`
+  selection with fixed generations, binary tournament parent selection,
+  whole-genome DEAP-compatible bounded SBX (per-gene crossover gate
   `sbx_gene_probability=0.5`, no operator-block structure), and bounded
   polynomial mutation at probability `1/N`. Initialization is independent
   uniform sampling in normalized genome space. Every candidate is evaluated
@@ -133,23 +200,62 @@ frozen from the short v1min calibration report.
   `n_gen=400`, `tournament_size=4`, `sbx_gene_probability=0.5`,
   `sbx_eta=2.0`, `mutation_eta=5.0` (20,100 evaluations). A short
   calibration campaign retained the anchor configuration. The archived v1
-  block-wise GA is preserved at tag `main-v1-frozen`.
-- `tests/test_ga_search.py`: unittest suite for the GA using synthetic
-  objectives. Run with `PYTHONPATH=. .venv/bin/python -m unittest
-  tests.test_ga_search -v`.
-- `lib/random_search.py`: working `RandomSearch`, `RandomSearchConfig`, and
-  `RandomSearchResult` over normalized float genomes with an injected
+  block-wise GA is preserved at tag `main-v1-frozen`. `lib/ga_search.py` is a
+  compatibility shim re-exporting this module for archived code and tests.
+- `tests/archive/test_ga_search.py`: unittest suite for the archived GA using
+  synthetic objectives. Run with `PYTHONPATH=. .venv/bin/python -m unittest
+  tests.archive.test_ga_search -v`.
+- `lib/archive/random_search.py`: frozen legacy `RandomSearch`,
+  `RandomSearchConfig`, and `RandomSearchResult` over normalized float genomes
+  with an injected `evaluate(genome) -> float` objective; it does not render
+  audio or decode presets. Draws candidates i.i.d. via
+  `rng.random(n_genes)` (Uniform(0, 1) per gene, matching GA initialization
+  and the calibration uniform RS loop), evaluates every draw with no caching
+  or duplicate filtering, and returns `best_genome`, `best_fitness`, and
+  `n_evaluations` after exactly `n_evaluations` objective calls (default
+  20,100, equal to legacy `GAConfig().n_evaluations`). `lib/random_search.py`
+  is a compatibility shim re-exporting this module for archived code and
+  tests.
+- `tests/archive/test_random_search.py`: unittest suite for the archived
+  `RandomSearch` using synthetic objectives plus a small CPU `TargetEvaluator`
+  integration test. Run with `PYTHONPATH=. .venv/bin/python -m unittest
+  tests.archive.test_random_search -v`.
+- `lib/pymoo_search.py`: canonical searches for the active method-comparison
+  study, using pymoo 0.6.2.1 over normalized float genomes with an injected
   `evaluate(genome) -> float` objective; it does not render audio or decode
-  presets. Draws candidates i.i.d. via `rng.random(n_genes)` (Uniform(0, 1)
-  per gene, matching GA initialization and the calibration uniform RS loop),
-  evaluates every draw with no caching or duplicate filtering, and returns
-  `best_genome`, `best_fitness`, and `n_evaluations` after exactly
-  `n_evaluations` objective calls (default 20,100, equal to
-  `GAConfig().n_evaluations`).
-- `tests/test_random_search.py`: unittest suite for `RandomSearch` using
-  synthetic objectives plus a small CPU `TargetEvaluator` integration test.
-  Run with `PYTHONPATH=. .venv/bin/python -m unittest
-  tests.test_random_search -v`.
+  presets. `RandomSearch` wraps pymoo `RandomSearch` with a budget-dividing
+  batch size; `GASearch` configures pymoo `GA` (tournament selection, SBX,
+  polynomial mutation, fitness survival, no duplicate elimination) and
+  requires `n_evaluations = pop_size + n_generations * n_offsprings` for exact
+  budget; `CMASearch` is a pymoo `Algorithm` adapter whose numerical engine is
+  pycma (`cma` 4.6.0) with `BoundTransform`, injected-Generator `randn`, exact
+  budget, partial final batch without a CMA update, and `"none"`/`"ipop"`
+  restarts (BIPOP not implemented). Defaults for all three use the active
+  study budget of 40,000 evaluations; GA defaults are `pop_size=200`,
+  `n_offsprings=200`; CMA `sigma0=0.1`; every candidate is evaluated with no
+  caching or duplicate filtering.
+- `tests/test_pymoo_search.py`: unittest suite for the pymoo-backed searches
+  (config validation, exact budgets, partial final CMA batch, determinism and
+  global RNG independence, bounds, hostile-objective isolation, GA/RS CRN
+  first population, synthetic sphere improvement, IPOP/no-restart budget
+  consumption, logger integration). Run with `PYTHONPATH=. .venv/bin/python -m
+  unittest tests.test_pymoo_search -v`.
+- The legacy implementations in `lib/archive/ga_search.py` and
+  `lib/archive/random_search.py` (and their tests in
+  `tests/archive/test_ga_search.py` and `tests/archive/test_random_search.py`)
+  remain frozen because the archived main-v1min experiment, GA calibration
+  code, and their tests depend on their exact interfaces. They are not the
+  active method-comparison search implementation. The compatibility shims at
+  `lib/ga_search.py` and `lib/random_search.py` preserve imports but change
+  the archived campaign's code hashes; exact archived reproduction uses git
+  history/tag. The earlier pycma prototype `lib/cma_search.py` and
+  `tests/test_cma_search.py` were removed when the pymoo-backed `CMASearch`
+  replaced them.
+- Active method-comparison direction and calibration plan: see "Current
+  method-comparison direction (in progress)" above. The pymoo searches and
+  tests exist; calibration, campaign integration, analysis, report changes,
+  fresh pilot suites, and the new main seed/output directory remain to be
+  implemented.
 - `lib/base_preset.py`: working canonical fixed base preset shared by target
   generation and (future) experiment evaluation. `make_base_preset()` fixes
   algorithm 0, feedback 0, transpose 24, key sync on, zero LFO depths, neutral
@@ -325,8 +431,9 @@ frozen from the short v1min calibration report.
   160 cells max abs diff `0.0`; GA beat RS on 40/40 runs and 8/8 targets in
   every test). Per-test GA-minus-RS means were test 1
   `-1.1392 [-1.2315, -1.0393]`, test 2 `-1.3341 [-1.8588, -0.8948]`, test 3
-  `-0.8746 [-1.0607, -0.7178]`, test 4 `-1.1203 [-1.5166, -0.7903]`. Full
-  current test suite: 147 tests pass.
+  `-0.8746 [-1.0607, -0.7178]`, test 4 `-1.1203 [-1.5166, -0.7903]`. At
+  main-v1min campaign completion, 147 tests passed (before CMASearch tests
+  were added).
 - Class report implemented in `report/`: non-anonymous ISMIR-style paper
   adapted from the official archived ISMIR 2025 LaTeX template
   (`ismir/paper_templates_archive/2025/latex`). `report/ismir.sty` removes
@@ -352,7 +459,7 @@ regenerating calibration targets and re-verifying the GA configuration.
 
 - Use `.venv` with Python 3.12.16. Do not use the system Python for the project.
 - Installed core packages: `dexed-py 0.3.0`, `DEAP 1.4.4`, `auraloss 0.4.0`,
-  `torch 2.16.0`, and `numpy 2.5.5`.
+  `torch 2.16.0`, `numpy 2.5.5`, `cma 4.6.0`, and `pymoo 0.6.2.1`.
 - Activate: `source .venv/bin/activate`.
 - Run the smoke script from the repository root:
   `.venv/bin/python tests/smoke_test.py`.
@@ -374,9 +481,11 @@ regenerating calibration targets and re-verifying the GA configuration.
 - Run the evaluator and calibration test suites:
   `PYTHONPATH=. .venv/bin/python -m unittest tests.test_evaluator
   tests.test_ga_calibration -v`.
-- Run the search test suites:
-  `PYTHONPATH=. .venv/bin/python -m unittest tests.test_ga_search
-  tests.test_random_search -v`.
+- Run the active pymoo search test suite:
+  `PYTHONPATH=. .venv/bin/python -m unittest tests.test_pymoo_search -v`.
+- Run the archived legacy search test suites:
+  `PYTHONPATH=. .venv/bin/python -m unittest tests.archive.test_ga_search
+  tests.archive.test_random_search -v`.
 - Run the main experiment test suites:
   `PYTHONPATH=. .venv/bin/python -m unittest tests.test_experiment
   tests.test_experiment_analysis -v`.
@@ -456,20 +565,28 @@ regenerating calibration targets and re-verifying the GA configuration.
 - Target generation: main targets must be generated from a frozen
   `TargetGenConfig` version and committed seed into a fresh output directory.
   Calibrate priors/gates/pool size only on pilot seeds and listening checks.
-  Never select or replace main targets based on GA or random-search outcomes.
-  Keep GA-calibration targets disjoint from main targets. Reserved non-main
+  Never select or replace main targets based on GA, CMA-ES, or random-search
+  outcomes. Keep GA- and CMA-calibration targets disjoint from main targets.
+  Reserved non-main
   seeds `300, 666, 700, 999` (with `300` = GA tune, `666` = GA holdout,
   `999` = GA budget check, `700` = pilot) must never be used as the main
   target seed. The exploratory v2/v1min pilot seeds `20270311` (v2 Pilot A),
   `20270313` (v2b flat), `20270314` (v1min pilot), `20270315` and `20270316`
   (short-calibration holdout/tune pilots) are reserved non-main seeds (with
-  holdout `20270312`); never use any as a main target seed. Do not
-  overwrite v1 target suites or results; any new main target suite requires a
-  fresh frozen config, fresh committed main seed, fresh output directory, and
-  explicit agreement.
+  holdout `20270312`); never use any as a main target seed. The new
+  method-comparison calibration pilot seeds `20270601` (screen/tune) and
+  `20270602` (holdout/confirm) are also reserved non-main seeds and must be
+  added to the code seed guards before generating those suites; never use
+  either as a main target seed. Do not overwrite v1 target suites or results;
+  any new main target suite requires a fresh frozen config, fresh committed
+  main seed, fresh output directory, and explicit agreement.
 - Update this file when implementation status or settled decisions change.
 
-## Settled main-study decisions
+## Settled archived main-v1min decisions
+
+These decisions apply to the archived four-test main-v1min study. The active
+method-comparison study's settled scope and calibration plan are documented
+under "Current method-comparison direction (in progress)".
 
 - Render constants: `NOTE_DURATION=1.5`, `RENDER_DURATION=2.0` (2.0 s total
   audio), fixed pitch/velocity unchanged from `lib/synth.py`.
