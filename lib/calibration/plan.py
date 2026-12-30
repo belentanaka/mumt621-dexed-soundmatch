@@ -35,6 +35,10 @@ CONFIRM_TARGET_INDICES = (0, 1, 2, 3)
 REP_INDICES = (0, 1, 2)
 TEST_NUMBERS = (2, 4)
 N_GENES_BY_TEST = {2: 24, 4: 48}
+EXPECTED_TARGET_SUITE_DIGESTS = {
+    "screen": "60b231a83177ef8eb63ca8e95f1d71b20c315c0d1ecec67934df0844e76513d0",
+    "confirm": "ac7b1dd7ac4959be33dbd196b8e1ef0abdef3d1e5cfd9535f92c3c8510d9db94",
+}
 
 GA_ANCHOR_PARAMETERS: dict[str, Any] = {
     "pop_size": 200,
@@ -300,6 +304,8 @@ def _validate_suite_for_stage(suite: TargetSuite, stage: str) -> None:
     generator = suite.manifest.get("generator_config", {})
     if generator.get("config_version") != "pilot-uniform":
         raise ValueError("calibration requires the frozen pilot-uniform target config")
+    if suite.digest != EXPECTED_TARGET_SUITE_DIGESTS[stage]:
+        raise ValueError(f"{stage} target suite digest does not match the frozen suite")
 
 
 def _build_campaign(

@@ -1,22 +1,17 @@
 \begin{tikzpicture}
 \begin{groupplot}[
   group style={
-    group size=2 by 2,
-    horizontal sep=1.35cm,
+    group size=1 by 2,
     vertical sep=1.05cm,
-    xlabels at=edge bottom,
     ylabels at=edge left
   },
-  width=0.43\linewidth,
-  height=0.265\linewidth,
+  width=0.94\linewidth,
+  height=0.50\linewidth,
   xmode=log,
-  xmin=100,
-  xmax=20100,
-  ymin=0,
-  ymax=4.2,
-  xtick={100,1000,10000,20100},
-  xticklabels={100,1k,10k,20.1k},
-  ytick={0,1,2,3,4},
+  xmin=1000,
+  xmax=40000,
+  xtick={1000,2000,5000,10000,20000,40000},
+  xticklabels={1k,2k,5k,10k,20k,40k},
   tick label style={font=\scriptsize, color=black!75},
   label style={font=\small, color=black!85},
   title style={font=\small\bfseries, color=black!85},
@@ -24,12 +19,14 @@
   tick style={draw=black!55},
   grid=major,
   grid style={draw=black!9},
-  every axis plot/.append style={no markers}
+  ymin=0,
+  enlarge y limits={upper, value=0.08}
 ]
 
 \nextgroupplot[
-  title={(a) Test 1: 1 operator},
+  title={(a) Test 2: one FM pair (24 genes)},
   ylabel={Best-so-far MRSTFT},
+  xlabel={Function evaluations (log scale)},
   legend style={
     at={(0.97,0.97)},
     anchor=north east,
@@ -41,31 +38,21 @@
   },
   legend cell align=left
 ]
-\addplot[gaStyle] table[x=budget,y=ga,col sep=comma]{data/curves_test1.csv};
-\addlegendentry{GA}
-\addplot[rsStyle] table[x=budget,y=rs,col sep=comma]{data/curves_test1.csv};
-\addlegendentry{RS}
-
-\nextgroupplot[
-  title={(b) Test 2: 2 operators}
-]
 \addplot[gaStyle] table[x=budget,y=ga,col sep=comma]{data/curves_test2.csv};
+\addlegendentry{GA}
 \addplot[rsStyle] table[x=budget,y=rs,col sep=comma]{data/curves_test2.csv};
+\addlegendentry{RS}
+\addplot[cmaStyle] table[x=budget,y=cma,col sep=comma]{data/curves_test2.csv};
+\addlegendentry{CMA-ES}
 
 \nextgroupplot[
-  title={(c) Test 3: 3 operators},
-  xlabel={Function evaluations (log scale)},
-  ylabel={Best-so-far MRSTFT}
-]
-\addplot[gaStyle] table[x=budget,y=ga,col sep=comma]{data/curves_test3.csv};
-\addplot[rsStyle] table[x=budget,y=rs,col sep=comma]{data/curves_test3.csv};
-
-\nextgroupplot[
-  title={(d) Test 4: 4 operators},
+  title={(b) Test 4: two FM pairs (48 genes)},
+  ylabel={Best-so-far MRSTFT},
   xlabel={Function evaluations (log scale)}
 ]
 \addplot[gaStyle] table[x=budget,y=ga,col sep=comma]{data/curves_test4.csv};
 \addplot[rsStyle] table[x=budget,y=rs,col sep=comma]{data/curves_test4.csv};
+\addplot[cmaStyle] table[x=budget,y=cma,col sep=comma]{data/curves_test4.csv};
 
 \end{groupplot}
 \end{tikzpicture}

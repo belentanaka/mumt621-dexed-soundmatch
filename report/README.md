@@ -1,55 +1,53 @@
 # MUMT 621 report
 
-The class report is written as a non-anonymous ISMIR-style paper on the
-completed main-v1min DX7 sound-matching study.
+The active class report is written as a non-anonymous ISMIR-style paper on the
+uniform-range method-comparison study: GA, uniform random search, and CMA-ES on
+Tests 2 and 4 (one and two complete FM pairs). The archived four-test
+main-v1min report is preserved locally in `report_main_v1min/` and in git
+history under the tag `main-v1min-report-frozen`.
 
-## Template
+## Draft status
 
-The source starts from the official archived ISMIR 2025 LaTeX template:
-
-- https://github.com/ismir/paper_templates_archive/tree/master/2025/latex
-
-`ISMIR2025_template.tex` is the unmodified template kept for provenance;
-`main.tex` is the report. `ismir.sty` is the official style file with two
-class-report changes only:
-
-1. the ISMIR proceedings running header is removed;
-2. the ISMIR copyright/license block is not emitted by `\maketitle`.
-
-The report is non-anonymous and compiled without the `submission` option, so
-there are no line numbers or anonymous author block.
-
-## Build
-
-From the repository root:
+Calibration confirmation and the 240-run main campaign are not yet complete.
+By default the report builds with explicitly marked pending placeholders:
 
 ```bash
 ./report/build.sh
 ```
 
-This regenerates the report tables and plot CSV files from the frozen main-v1min
-results, then runs `pdflatex`/`bibtex`/`pdflatex`/`pdflatex`. The final PDF is
-`report/main.pdf`.
+This writes `tables/per_methods.tex`, `tables/per_contrasts.tex`, and
+`tables/macros.tex` in placeholder mode and compiles `report/main.pdf`.
 
-The generated files are:
+## Final build
 
-- `data/curves_test{1..4}.csv` — downsampled mean best-so-far curves from
-  `curves.npz` for plot display;
-- `data/target_diff_test{1..4}.csv` — per-target GA-minus-RS mean differences
-  from `per_target.csv`;
+After calibration and the main campaign finish, pass the completed main output
+directory and, optionally, the frozen protocol JSON so selected-configuration
+macros are populated:
+
+```bash
+./report/build.sh --results results/<main-output-dir> \
+  --protocol configs/main_study_uniform.json
+```
+
+The main output directory must contain `main_report.json` and a per-target
+summary `per_target.csv` with columns `test_number`, `target_idx`, `ga_mean`,
+`random_mean`, `cma_mean`, and `difference_ga_minus_cma`.
+
+The script reads saved analysis artifacts only; it does not recompute
+inferential statistics and does not rerun any experiment. It generates:
+
+- `data/curves_test{2,4}.csv` — mean best-so-far curves at the registered
+  evaluation checkpoints;
+- `data/target_diff_test{2,4}.csv` — per-target primary GA-minus-CMA-ES
+  differences;
 - `data/per_target.csv` — tracked copy of the per-target summary table;
-- `tables/per_test.tex`, `tables/trends.tex`, `tables/macros.tex` — LaTeX
-  tables and result macros generated from `per_test.csv` and `main_report.json`.
-
-The script does not recompute inferential statistics and does not rerun any
-experiment. Raw result files live under the gitignored `results/` directory;
-the tracked report data and generated figures make the manuscript
-self-contained.
+- `tables/per_methods.tex`, `tables/per_contrasts.tex`,
+  `tables/macros.tex` — result tables and numeric macros.
 
 ## Files
 
-- `main.tex` — paper source
-- `references.bib` — verified bibliography
-- `figures/` — TikZ/pgfplots figure sources (included by `main.tex`)
-- `data/`, `tables/` — report-only generated inputs
+- `main.tex` — active paper source
+- `references.bib` — bibliography
+- `figures/` — TikZ/pgfplots figure sources
+- `data/`, `tables/` — generated report inputs
 - `main.pdf` — compiled report

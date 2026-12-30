@@ -11,6 +11,7 @@ from lib.calibration.analysis import (
     rank_screening,
 )
 from lib.calibration.plan import (
+    EXPECTED_TARGET_SUITE_DIGESTS,
     build_confirmation_campaign,
     build_screen_campaign,
 )
@@ -19,7 +20,9 @@ from lib.experiment.campaign import CampaignResult
 
 class FakeSuite:
     def __init__(self, seed):
-        self.digest = f"digest-{seed}"
+        self.digest = EXPECTED_TARGET_SUITE_DIGESTS[
+            "screen" if seed == 101 else "confirm"
+        ]
         self.test_numbers = (2, 4)
         self.manifest = {
             "master_seed": seed,

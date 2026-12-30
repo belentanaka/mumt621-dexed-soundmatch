@@ -7,9 +7,13 @@ import unittest
 from unittest.mock import patch
 
 from lib.calibration.analysis import ConfirmationReport, write_confirmation_report
-from lib.calibration.plan import build_confirmation_campaign
+from lib.calibration.plan import (
+    EXPECTED_TARGET_SUITE_DIGESTS,
+    build_confirmation_campaign,
+)
 from lib.experiment.store import write_campaign_spec
 from lib.main_study.protocol import (
+    MAIN_TARGET_SUITE_DIGEST,
     CalibrationProvenance,
     MainProtocol,
     build_main_protocol,
@@ -33,7 +37,7 @@ def main_seed(kind, role):
 def make_protocol():
     return MainProtocol(
         target_suite_dir="targets",
-        target_suite_digest="target-digest",
+        target_suite_digest=MAIN_TARGET_SUITE_DIGEST,
         target_seed=104,
         run_seed=204,
         bootstrap_seed=205,
@@ -54,7 +58,9 @@ def make_protocol():
 
 class FakeCalibrationSuite:
     def __init__(self, seed):
-        self.digest = f"digest-{seed}"
+        self.digest = EXPECTED_TARGET_SUITE_DIGESTS[
+            "screen" if seed == 101 else "confirm"
+        ]
         self.test_numbers = (2, 4)
         self.manifest = {
             "master_seed": seed,
@@ -63,7 +69,7 @@ class FakeCalibrationSuite:
 
 
 class FakeMainSuite:
-    digest = "target-digest"
+    digest = MAIN_TARGET_SUITE_DIGEST
     test_numbers = (2, 4)
     manifest = {
         "master_seed": 104,

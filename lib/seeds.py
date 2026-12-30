@@ -21,9 +21,12 @@ SEED_ASSIGNMENTS: tuple[SeedAssignment, ...] = (
     SeedAssignment("target", "uniform_pilot_screen", 101),
     SeedAssignment("target", "uniform_pilot_confirm", 102),
     SeedAssignment("target", "uniform_pilot_scratch", 103),
+    SeedAssignment("target", "main_uniform", 104),
     SeedAssignment("run", "calibration_screen", 201),
     SeedAssignment("run", "calibration_confirm", 202),
     SeedAssignment("bootstrap", "calibration", 203),
+    SeedAssignment("run", "main_campaign", 204),
+    SeedAssignment("bootstrap", "main_analysis", 205),
 )
 
 # Existing archived seeds remain unavailable. They are not assignments for the

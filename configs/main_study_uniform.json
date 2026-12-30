@@ -1,0 +1,74 @@
+{
+  "bootstrap_seed": 205,
+  "budget": 40000,
+  "calibration": {
+    "confirmation_campaign_spec_digest": "c5c79e0da4f37831187760c0ae6f410d69d0a70336fb860ec3ae97ff435e5812",
+    "confirmation_report_digest": "f17dd84e2faf8c4f50098584ba24bbe7be50f8c7620739b6e4f48afc7e722e6a",
+    "screening_report_digest": "3f3d07f8d4d4aa8c4879f544e9ba1fe06ee612718c567a23ed90eb2f59b3ff57",
+    "selected_cma_id": "cma_local_pauto_s020_ipop",
+    "selected_ga_id": "ga_anchor"
+  },
+  "configs": {
+    "cma": {
+      "method": "cma",
+      "n_evaluations": 40000,
+      "population_size": null,
+      "restart_policy": "ipop",
+      "sigma0": 0.2
+    },
+    "ga": {
+      "crossover_prob_var": 0.5,
+      "method": "ga",
+      "mutation_eta": 20.0,
+      "mutation_prob": 1.0,
+      "mutation_prob_var": null,
+      "n_evaluations": 40000,
+      "n_offsprings": 200,
+      "pop_size": 200,
+      "sbx_eta": 15.0,
+      "tournament_pressure": 2
+    },
+    "random": {
+      "method": "random",
+      "n_evaluations": 40000
+    }
+  },
+  "curve_checkpoints": [
+    1000,
+    2000,
+    5000,
+    10000,
+    20000,
+    30000,
+    40000
+  ],
+  "device": "mps",
+  "output_dir": "results/main_experiment_uniform_104_204",
+  "protocol_type": "main_study_uniform",
+  "rep_indices": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "run_seed": 204,
+  "schema_version": 1,
+  "target_indices": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "target_seed": 104,
+  "target_suite_digest": "ee6aaecf6b5854883d22bf5592eebefc00ebeb1939f93b5d8a7b974fd59bdf9e",
+  "target_suite_dir": "results/targets_main_uniform_seed104",
+  "test_numbers": [
+    2,
+    4
+  ]
+}

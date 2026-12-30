@@ -9,7 +9,7 @@ from typing import Any
 
 import numpy as np
 
-from lib.experiment.spec import TargetRef
+from lib.experiment.spec import TargetRef, canonical_json_bytes
 from lib.targets.generation import load_target_manifest
 
 
@@ -28,8 +28,16 @@ def target_suite_digest(suite_dir: str | Path) -> str:
     manifest_path = root / "manifest.json"
     if not manifest_path.is_file():
         raise FileNotFoundError(f"target manifest not found: {manifest_path}")
+    manifest = load_target_manifest(root)
+    stable_manifest = {
+        key: value
+        for key, value in manifest.items()
+        if key != "generated_at_utc"
+    }
     hasher = hashlib.sha256()
-    _hash_file(hasher, manifest_path, "manifest.json")
+    hasher.update(b"manifest.json\0")
+    hasher.update(canonical_json_bytes(stable_manifest))
+    hasher.update(b"\0")
     targets_path = root / "targets.npz"
     if not targets_path.is_file():
         raise FileNotFoundError(f"target arrays not found: {targets_path}")

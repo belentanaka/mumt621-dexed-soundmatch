@@ -27,7 +27,14 @@ RESERVED_RETIRED_PILOT_SEEDS = tuple(
     if item.kind == "target"
 )
 RESERVED_PILOT_SEEDS = EXPLORATORY_PILOT_TARGET_SEEDS + tuple(
-    item.number for item in seed_assignments("target")
+    item.number
+    for item in seed_assignments("target")
+    if item.role.startswith("uniform_pilot_")
+)
+ASSIGNED_MAIN_TARGET_SEEDS = tuple(
+    item.number
+    for item in seed_assignments("target")
+    if item.role == "main_uniform"
 )
 
 Range = tuple[int, int]
@@ -295,8 +302,9 @@ def validate_seed_for_config(master_seed: int, config_version: str) -> int:
     calibration_and_v1 = set(RESERVED_CALIBRATION_AND_V1_MAIN_SEEDS)
     pilot = set(RESERVED_PILOT_SEEDS)
     retired = set(RESERVED_RETIRED_PILOT_SEEDS)
+    assigned_main = set(ASSIGNED_MAIN_TARGET_SEEDS)
     if config_version.startswith("pilot-"):
-        if seed in calibration_and_v1 or seed in retired:
+        if seed in calibration_and_v1 or seed in retired or seed in assigned_main:
             raise ValueError(
                 f"seed {seed} is reserved for calibration/main-v1 or retired; "
                 "choose a fresh non-main pilot seed"

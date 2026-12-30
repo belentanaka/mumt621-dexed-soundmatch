@@ -146,6 +146,9 @@ class ConfigAndGuardTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 validate_seed_for_config(seed, "main-uniform")
         self.assertEqual(RESERVED_PILOT_SEEDS[-3:], (101, 102, 103))
+        with self.assertRaises(ValueError):
+            validate_seed_for_config(104, "pilot-uniform")
+        self.assertEqual(validate_seed_for_config(104, "main-uniform"), 104)
         self.assertIn(101, RESERVED_PILOT_SEEDS)
         self.assertIn(102, RESERVED_PILOT_SEEDS)
         for seed in RESERVED_RETIRED_PILOT_SEEDS:

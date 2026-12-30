@@ -1,19 +1,14 @@
 \begin{tikzpicture}
 \begin{groupplot}[
   group style={
-    group size=2 by 2,
-    horizontal sep=1.35cm,
-    vertical sep=1.05cm,
-    xlabels at=edge bottom,
+    group size=1 by 2,
+    vertical sep=0.95cm,
     ylabels at=edge left
   },
-  width=0.43\linewidth,
-  height=0.265\linewidth,
-  xmin=-3.0,
-  xmax=0.25,
+  width=0.94\linewidth,
+  height=0.44\linewidth,
   ymin=0.5,
   ymax=8.5,
-  xtick={-3,-2,-1,0},
   ytick={1,2,...,8},
   tick label style={font=\scriptsize, color=black!75},
   label style={font=\small, color=black!85},
@@ -21,34 +16,21 @@
   axis line style={draw=black!55},
   tick style={draw=black!55},
   grid=major,
-  grid style={draw=black!9},
-  every axis plot/.append style={no markers}
+  grid style={draw=black!9}
 ]
 
 \nextgroupplot[
-  title={(a) Test 1},
-  ylabel={Target}
-]
-\addplot[black!55, dashed, line width=0.6pt, forget plot] coordinates {(0,0.5) (0,8.5)};
-\addplot[targetStyle] table[x=diff,y=target,col sep=comma]{data/target_diff_test1.csv};
-
-\nextgroupplot[
-  title={(b) Test 2}
+  title={(a) Test 2: one FM pair (24 genes)},
+  ylabel={Target},
+  xlabel={GA $-$ CMA-ES (raw MRSTFT; negative favors GA)}
 ]
 \addplot[black!55, dashed, line width=0.6pt, forget plot] coordinates {(0,0.5) (0,8.5)};
 \addplot[targetStyle] table[x=diff,y=target,col sep=comma]{data/target_diff_test2.csv};
 
 \nextgroupplot[
-  title={(c) Test 3},
-  xlabel={GA $-$ RS (raw MRSTFT; negative favors GA)},
-  ylabel={Target}
-]
-\addplot[black!55, dashed, line width=0.6pt, forget plot] coordinates {(0,0.5) (0,8.5)};
-\addplot[targetStyle] table[x=diff,y=target,col sep=comma]{data/target_diff_test3.csv};
-
-\nextgroupplot[
-  title={(d) Test 4},
-  xlabel={GA $-$ RS (raw MRSTFT; negative favors GA)}
+  title={(b) Test 4: two FM pairs (48 genes)},
+  ylabel={Target},
+  xlabel={GA $-$ CMA-ES (raw MRSTFT; negative favors GA)}
 ]
 \addplot[black!55, dashed, line width=0.6pt, forget plot] coordinates {(0,0.5) (0,8.5)};
 \addplot[targetStyle] table[x=diff,y=target,col sep=comma]{data/target_diff_test4.csv};

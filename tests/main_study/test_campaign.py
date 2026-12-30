@@ -4,14 +4,18 @@ import unittest
 from unittest.mock import patch
 
 from lib.main_study.campaign import build_main_campaign
-from lib.main_study.protocol import CalibrationProvenance, MainProtocol
+from lib.main_study.protocol import (
+    MAIN_TARGET_SUITE_DIGEST,
+    CalibrationProvenance,
+    MainProtocol,
+)
 from lib.search.cma import CMAConfig
 from lib.search.ga import GAConfig
 from lib.search.random import RandomSearchConfig
 
 
 class FakeSuite:
-    digest = "target-digest"
+    digest = MAIN_TARGET_SUITE_DIGEST
     test_numbers = (2, 4)
 
     def target_count(self, test_idx):
@@ -29,7 +33,7 @@ def main_seed(kind, role):
 def make_protocol():
     return MainProtocol(
         target_suite_dir="targets",
-        target_suite_digest="target-digest",
+        target_suite_digest=MAIN_TARGET_SUITE_DIGEST,
         target_seed=104,
         run_seed=204,
         bootstrap_seed=205,

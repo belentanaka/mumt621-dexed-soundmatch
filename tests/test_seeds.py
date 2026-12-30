@@ -17,12 +17,15 @@ class SeedRegistryTests(unittest.TestCase):
 
     def test_next_available_does_not_allocate(self):
         before = set(seeds.SEED_ASSIGNMENTS)
-        self.assertEqual(seeds.next_available("target"), 104)
-        self.assertEqual(seeds.next_available("run"), 204)
-        self.assertEqual(seeds.next_available("bootstrap"), 204)
+        self.assertEqual(seeds.next_available("target"), 105)
+        self.assertEqual(seeds.next_available("run"), 206)
+        self.assertEqual(seeds.next_available("bootstrap"), 206)
         self.assertEqual(set(seeds.SEED_ASSIGNMENTS), before)
+        self.assertEqual(seeds.require_seed("target", "main_uniform"), 104)
+        self.assertEqual(seeds.require_seed("run", "main_campaign"), 204)
+        self.assertEqual(seeds.require_seed("bootstrap", "main_analysis"), 205)
         with self.assertRaises(KeyError):
-            seeds.require_seed("target", "main_uniform")
+            seeds.require_seed("target", "not_registered")
         with self.assertRaises(ValueError):
             seeds.next_available("unknown")
 

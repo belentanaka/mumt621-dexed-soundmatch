@@ -25,9 +25,11 @@ new uniform-range generator for tests 2 and 4 only (8 targets per test, 16
 targets total) with the unchanged 2-second render profile. The archived
 v1min targets at `results/targets_main_seed20270401` are not reused by the new
 study. The planned main campaign is 2 tests x 8 targets x 5 seeds x 3 methods
-= 240 fresh runs, with exactly 40,000 evaluations per run, a new committed run
-master seed, a fresh frozen main target seed, and a new output directory. Those
-seeds and the output directory are not yet chosen.
+= 240 fresh runs, with exactly 40,000 evaluations per run. The committed main
+seeds are target `104`, run master `204`, and analysis bootstrap `205`. The
+main target suite is `results/targets_main_uniform_seed104` with frozen digest
+`ee6aaecf6b5854883d22bf5592eebefc00ebeb1939f93b5d8a7b974fd59bdf9e`.
+The main output directory and frozen protocol are not yet chosen.
 
 All three searches are implemented with pymoo 0.6.2.1 in
 `lib/search/random.py`, `lib/search/ga.py`, and `lib/search/cma.py`, sharing
@@ -84,9 +86,13 @@ four-test main-v1min campaign
 `results/targets_main_seed20270401`, and the old v1min configs remain frozen
 and unchanged. The shared experiment runner, calibration runner/analysis,
 central seed registry, and main-study protocol/campaign/analysis code are
-implemented. Fresh pilot/main target suites, the frozen main protocol, the
-main run/target/bootstrap seed assignments and output directory, and actual
-main runs/reports are not yet created.
+implemented. Fresh pilot and main target suites have been generated at
+`results/targets_pilot_uniform_seed101`,
+`results/targets_pilot_uniform_seed102`, and
+`results/targets_main_uniform_seed104`; their content digests are frozen in
+the calibration plan and main protocol code. The frozen main protocol, main
+output directory, and actual calibration/main runs and reports are not yet
+created.
 
 ## Archived four-test research design (main-v1min)
 
@@ -250,8 +256,13 @@ Active modules and tests:
   were removed. All active searches live in `lib/search/` using pymoo
   0.6.2.1. GA and random search share a matching initial population under the
   same seed (CRN); CMA-ES uses its own recorded RNG stream.
-- `report/`: archived class report reading frozen main-v1min results; report
-  building does not rerun any experiment.
+- `report/`: active class report and report-only artifact builder for the
+  uniform-range method-comparison study. Until calibration and the main
+  campaign finish, `build_artifacts.py` writes clearly marked pending
+  placeholders; it does not rerun any experiment.
+- `report_main_v1min/`: frozen archived four-test main-v1min report, preserved
+  locally and in git history/tag `main-v1min-report-frozen`; gitignored from
+  future commits. The archived builder does not rerun any experiment.
 - Archived main-v1min campaign results remain in
   `results/main_experiment_v1min_20270402` with target suite
   `results/targets_main_seed20270401`; those artifacts are frozen and must not
@@ -272,9 +283,9 @@ executor now supports random search as well as GA and CMA-ES. The central
 registry in `lib/seeds.py` is the authority for assigned and retired seeds;
 `next_available` is informational and never allocates implicitly.
 
-For the active method-comparison study, fresh pilot/main target suites, main
-seed assignments, the frozen main protocol, and actual main runs/report
-generation remain to be done.
+For the active method-comparison study, the frozen main protocol (which also
+fixes the main output directory and calibration-selected configurations) and
+actual calibration/main runs and report generation remain to be done.
 
 ## Environment and commands
 
@@ -326,8 +337,9 @@ generation remain to be done.
   (`exp/run_experiment.py`, `exp/calibrate_ga.py`, `lib/experiment.py`,
   `lib/experiment_analysis.py`, `lib/ga_calibration.py`) and the legacy search
   implementations were removed from the working tree. Their frozen results
-  and report remain in `results/` and `report/`; to run their old code, check
-  out commit `08784d2` (or use the archived results directly).
+  remain in `results/`, and their frozen report is preserved in
+  `report_main_v1min/`; to run their old code, check out commit `08784d2`
+  (or use the archived results directly).
 - auraloss 0.4.0 provides `MultiResolutionSTFTLoss`, not
   `MultiScaleSTFTLoss`. The final spectral loss is settled to the default
   `MultiResolutionSTFTLoss(sample_rate=44100)` settings recorded in
@@ -383,9 +395,9 @@ generation remain to be done.
   `103` (scratch), and retired seeds `20270601`, `20270602`, and `20270701`
   must never be used as main target seeds. Seed allocation is registry-based in
   `lib/seeds.py`: 100s target generation, 200s search-run/bootstrap streams,
-  campaigns named
-  by role. The next unused numbers are assigned once when the main design is
-  frozen and are never reassigned. Do not overwrite v1 or v1min target suites
+  campaigns named by role. Main target `104`, main run `204`, and main
+  bootstrap `205` are now assigned; the next unused numbers may not be
+  reassigned. Do not overwrite v1 or v1min target suites
   or results; any new main target suite requires a fresh frozen config, fresh
   committed main seed, fresh output directory, and explicit agreement.
 - Update this file when implementation status or settled decisions change.

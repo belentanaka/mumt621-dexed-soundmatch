@@ -12,7 +12,11 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from lib.experiment.campaign import execute_campaign, load_campaign_result
-from lib.main_study.analysis import summarize_main, write_main_report
+from lib.main_study.analysis import (
+    summarize_main,
+    write_main_report,
+    write_per_target_summary,
+)
 from lib.main_study.campaign import build_main_campaign
 from lib.main_study.protocol import MAIN_PROTOCOL_PATH, load_protocol
 
@@ -31,8 +35,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 def _write_report(protocol, campaign):
     report = summarize_main(campaign, protocol)
-    path = Path(protocol.output_dir) / "main_report.json"
+    output_dir = Path(protocol.output_dir)
+    path = output_dir / "main_report.json"
     write_main_report(path, report)
+    write_per_target_summary(output_dir / "per_target.csv", campaign, protocol)
     return path
 
 

@@ -24,6 +24,7 @@ from lib.search.random import RandomSearchConfig
 
 PROTOCOL_SCHEMA_VERSION = 1
 MAIN_BUDGET = 40_000
+MAIN_TARGET_SUITE_DIGEST = "ee6aaecf6b5854883d22bf5592eebefc00ebeb1939f93b5d8a7b974fd59bdf9e"
 MAIN_TEST_NUMBERS = (2, 4)
 MAIN_TARGET_INDICES = tuple(range(8))
 MAIN_REP_INDICES = tuple(range(5))
@@ -93,6 +94,8 @@ class MainProtocol:
         object.__setattr__(self, "target_suite_dir", Path(self.target_suite_dir))
         object.__setattr__(self, "output_dir", Path(self.output_dir))
         _validate_nonempty_string("target_suite_digest", self.target_suite_digest)
+        if self.target_suite_digest != MAIN_TARGET_SUITE_DIGEST:
+            raise ValueError("target suite digest is not the frozen main suite")
         _validate_nonempty_string("device", self.device)
         for name in ("target_seed", "run_seed", "bootstrap_seed"):
             value = getattr(self, name)
@@ -208,6 +211,8 @@ def build_main_protocol(
     bootstrap_seed = seed_registry.require_seed("bootstrap", "main_analysis")
 
     suite = TargetSuite.load(target_suite_dir)
+    if suite.digest != MAIN_TARGET_SUITE_DIGEST:
+        raise ValueError("main target suite digest does not match the frozen suite")
     if suite.test_numbers != MAIN_TEST_NUMBERS:
         raise ValueError("main target suite does not contain tests 2 and 4")
     if int(suite.manifest.get("master_seed", -1)) != target_seed:

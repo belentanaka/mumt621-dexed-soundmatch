@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import csv
 from dataclasses import dataclass
 import json
 from pathlib import Path
@@ -376,10 +377,13 @@ def _curves(
     return tuple(points)
 
 
-def summarize_main(
+def _validated_data(
     campaign: CampaignResult,
     protocol: MainProtocol,
-) -> MainReport:
+) -> tuple[
+    dict[str, dict[int, dict[int, float]]],
+    tuple[RawRunResult, ...],
+]:
     if build_main_campaign(protocol).digest != campaign.spec.digest:
         raise ValueError("campaign specification does not match the main protocol")
     runs = _load_runs(campaign)
@@ -398,6 +402,14 @@ def summarize_main(
         for test_idx in MAIN_TEST_NUMBERS:
             if set(scores[method][test_idx]) != set(MAIN_TARGET_INDICES):
                 raise ValueError(f"{method} test {test_idx} does not contain eight targets")
+    return scores, runs
+
+
+def summarize_main(
+    campaign: CampaignResult,
+    protocol: MainProtocol,
+) -> MainReport:
+    scores, runs = _validated_data(campaign, protocol)
     return MainReport(
         protocol_digest=protocol.digest,
         campaign_spec_digest=campaign.spec.digest,
@@ -407,6 +419,42 @@ def summarize_main(
         contrasts=_contrasts(scores, protocol.bootstrap_seed),
         curves=_curves(runs),
     )
+
+
+def write_per_target_summary(
+    path: str | Path,
+    campaign: CampaignResult,
+    protocol: MainProtocol,
+) -> None:
+    """Write report-ready target means and the primary paired difference."""
+    scores, _runs = _validated_data(campaign, protocol)
+    with Path(path).open("w", newline="") as handle:
+        writer = csv.writer(handle)
+        writer.writerow(
+            [
+                "test_number",
+                "target_idx",
+                "ga_mean",
+                "random_mean",
+                "cma_mean",
+                "difference_ga_minus_cma",
+            ]
+        )
+        for test_idx in MAIN_TEST_NUMBERS:
+            for target_idx in MAIN_TARGET_INDICES:
+                ga_mean = float(scores["ga"][test_idx][target_idx])
+                random_mean = float(scores["random"][test_idx][target_idx])
+                cma_mean = float(scores["cma"][test_idx][target_idx])
+                writer.writerow(
+                    [
+                        test_idx,
+                        target_idx,
+                        f"{ga_mean:.12f}",
+                        f"{random_mean:.12f}",
+                        f"{cma_mean:.12f}",
+                        f"{ga_mean - cma_mean:.12f}",
+                    ]
+                )
 
 
 def write_main_report(path: str | Path, report: MainReport) -> None:
