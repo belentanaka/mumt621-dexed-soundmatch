@@ -2,7 +2,7 @@
 
 Code and report for a MUMT 621 study benchmarking derivative-free search
 methods for sound matching on the Dexed FM synthesizer. The study compares a
-genetic algorithm (GA), uniform random search (RS), and CMA-ES under a fixed
+uniform random search (RS), a genetic algorithm (GA), and CMA-ES under a fixed
 evaluation budget on synthetic targets generated from a uniform-range preset
 generator. Interactive audio examples and spectrograms are available at
 <https://belentanaka.github.io/mumt621-dexed-soundmatch/>.
@@ -33,10 +33,11 @@ generator. Interactive audio examples and spectrograms are available at
   note, 2.0 s total.
 
 The calibration and main-study protocol are frozen in
-`configs/main_study_uniform.json`; the selected configurations are the GA
-anchor (`pop_size=200`, `n_offsprings=200`, tournament pressure 2, SBX
-crossover, polynomial mutation, duplicate elimination disabled) and CMA-ES
-with local population size, `sigma0=0.2`, and IPOP restarts.
+`configs/main_study_uniform.json`; the selected configurations are the RS
+baseline, the GA anchor (`pop_size=200`, `n_offsprings=200`, tournament
+pressure 2, SBX crossover, polynomial mutation, duplicate elimination
+disabled), and CMA-ES with local population size, `sigma0=0.2`, and IPOP
+restarts.
 
 ## Key results
 
