@@ -6,6 +6,7 @@ genetic algorithm (GA), uniform random search (RS), and CMA-ES under a fixed
 evaluation budget on synthetic targets generated from a uniform-range preset
 generator.
 
+- **Audio demo:** <https://belentanaka.github.io/mumt621-dexed-soundmatch/>
 - **Report:** [`report/main.pdf`](report/main.pdf)
 - **Frozen protocol:** [`configs/main_study_uniform.json`](configs/main_study_uniform.json)
 - **Repository:** <https://github.com/belentanaka/mumt621-dexed-soundmatch>
@@ -110,6 +111,7 @@ PYTHONPATH=. .venv/bin/python -m unittest \
   tests.calibration.test_plan tests.calibration.test_analysis \
   tests.main_study.test_protocol tests.main_study.test_campaign \
   tests.main_study.test_analysis tests.main_study.test_audio \
+  tests.main_study.test_demo \
   -v
 ```
 
@@ -157,6 +159,15 @@ PYTHONPATH=. .venv/bin/python exp/run_main_study.py report
 ```bash
 PYTHONPATH=. .venv/bin/python exp/render_main_audio.py \
   --out-dir results/main_audio_uniform_104_204
+```
+
+6. Build the static audio demo site (toggle between median and best runs per
+   target, with target audio, spectrograms, and a collapsed random-search
+   baseline):
+
+```bash
+PYTHONPATH=. .venv/bin/python exp/build_demo_site.py \
+  --out-dir results/demo_site_uniform_104_204
 ```
 
 The calibration commands and detailed artifact schemas are documented in

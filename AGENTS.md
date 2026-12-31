@@ -291,7 +291,11 @@ registry in `lib/seeds.py` is the authority for assigned and retired seeds;
 WAV/NPY audio (with target references and a re-rendered MRSTFT loss check) in
 a fresh output directory; the rendered main set is
 `results/main_audio_uniform_104_204` (gitignored under `results/`). Tests:
-`tests/main_study/test_audio.py`.
+`tests/main_study/test_audio.py`. `lib/main_study/demo.py` and
+`exp/build_demo_site.py` build the static GitHub Pages audio demo (target plus
+GA, CMA-ES, and collapsed random-search clips with median/best toggle and
+spectrograms) into a fresh directory; the deployed site lives on the
+`gh-pages` branch. Tests: `tests/main_study/test_demo.py`.
 
 For the active method-comparison study, the frozen main protocol, calibration
 runs, main campaign, and active report generation are complete. The main
@@ -342,6 +346,10 @@ built with `report/build.sh --results results/main_experiment_uniform_104_204
 - Render main-study result audio (fresh output directory; never overwrites):
   `PYTHONPATH=. .venv/bin/python exp/render_main_audio.py --out-dir
   results/main_audio_uniform_104_204`.
+- Build the static demo site into a fresh local directory (deploy the
+  generated contents to `gh-pages`):
+  `PYTHONPATH=. .venv/bin/python exp/build_demo_site.py --out-dir
+  results/demo_site_uniform_104_204`.
 - The old v1min generator (configs `configs/target_gen_pilot_v1min.json`,
   `configs/target_gen_main_v1min.json`) was removed from the working tree; its
   frozen target suite `results/targets_main_seed20270401` (seed `20270401`) is
