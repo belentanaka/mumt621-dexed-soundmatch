@@ -55,12 +55,12 @@ TEST_INFO = {
     2: {
         "label": "T1",
         "title": "T1: one FM pair",
-        "detail": "Test 2 · ops 2 → 1 · 24 genes",
+        "detail": "Ops 2 → 1 · 24 genes",
     },
     4: {
         "label": "T2",
         "title": "T2: two FM pairs",
-        "detail": "Test 4 · ops 2 → 1 and 4 → 3 · 48 genes",
+        "detail": "Ops 2 → 1 and 4 → 3 · 48 genes",
     },
 }
 SPECTROGRAM_FFT_SIZE = 2048
@@ -244,10 +244,10 @@ def _target_card_html(target: dict[str, Any]) -> str:
     cma_html = _method_column_html("cma", target["methods"]["cma"])
     random_html = _method_column_html("random", target["methods"]["random"])
     return f"""
-      <article class="target-card" id="test-{target['test_idx']}-target-{target_idx:02d}">
+      <article class="target-card" id="{_scalar(TEST_INFO[target['test_idx']]['label'].lower())}-target-{target_idx:02d}">
         <div class="card-header">
           <h3>Target {target_idx:02d}</h3>
-          <span class="card-id">test {target['test_idx']} · target {target_idx}</span>
+          <span class="card-id">{_scalar(TEST_INFO[target['test_idx']]['label'])} · target {target_idx}</span>
         </div>
         <div class="compare-grid">
           {_target_column_html(target)}
@@ -275,7 +275,7 @@ def _section_html(condition: dict[str, Any]) -> str:
         _target_card_html(target) for target in condition["targets"]
     )
     return f"""
-    <section class="condition-section" id="t{condition['test_idx']}">
+    <section class="condition-section" id="{_scalar(info['label'].lower())}">
       <div class="section-head">
         <div>
           <span class="condition-chip">{_scalar(info['label'])}</span>
@@ -329,8 +329,8 @@ def _build_index_html(manifest: dict[str, Any]) -> str:
       <nav class="hero-links" aria-label="Project links">
         {paper_link}
         <a href="{repo_url}">Source code</a>
-        <a href="#t2">Jump to T1</a>
-        <a href="#t4">Jump to T2</a>
+        <a href="#t1">Jump to T1</a>
+        <a href="#t2">Jump to T2</a>
       </nav>
     </div>
   </header>

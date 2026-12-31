@@ -16,8 +16,8 @@ generator.
 - **Synthesizer:** Dexed via `dexed-py 0.3.0`, fixed DX7 algorithm 1
   (`algorithm=0` in `dexed-py`), feedback zero, operators 5–6 silent.
 - **Conditions:**
-  - **T1 (test 2):** one complete FM pair (`op 2 -> op 1`), 24 genes.
-  - **T2 (test 4):** two complete FM pairs (`op 2 -> op 1` and
+  - **T1:** one complete FM pair (`op 2 -> op 1`), 24 genes.
+  - **T2:** two complete FM pairs (`op 2 -> op 1` and
     `op 4 -> op 3`), 48 genes.
 - **Budget:** 40,000 evaluations per run for every method.
 - **Campaign:** 2 tests x 8 targets x 5 seeds x 3 methods = 240 runs
