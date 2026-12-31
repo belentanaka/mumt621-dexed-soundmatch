@@ -352,6 +352,7 @@ def _build_index_html(manifest: dict[str, Any]) -> str:
   </div>
 
   <main>
+    <p class="warning-note" role="note"><strong>Audio warning:</strong> Some audio examples may be loud or harsh. Please start with your volume low before listening.</p>
     <p class="page-note">Audio and spectrograms are peak-normalized to 0.8 for comfortable listening and visualization; the MRSTFT values shown are computed on the raw experiment renders (lower is better). Random search is available in the collapsed baseline row under each target. Spectrograms use a fixed 60 Hz–16 kHz log-frequency range and a shared 0 to −80 dB scale.</p>
     {sections}
   </main>
@@ -548,8 +549,18 @@ main {
   padding: 0.4rem 1.25rem 3rem;
 }
 
-.page-note {
+.warning-note {
   margin: 1.1rem 0 0;
+  padding: 0.85rem 1rem;
+  border-left: 4px solid #c47f00;
+  background: #fff6dd;
+  color: #5a3b00;
+  border-radius: 0 8px 8px 0;
+  font-size: 0.92rem;
+}
+
+.page-note {
+  margin: 0.75rem 0 0;
   padding: 0.85rem 1rem;
   border-left: 4px solid #2f7fb8;
   background: #eaf4fb;
