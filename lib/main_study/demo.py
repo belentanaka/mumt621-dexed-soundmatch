@@ -133,13 +133,21 @@ def write_spectrogram_png(
     freqs, times, db = compute_spectrogram_db(
         audio, sample_rate=sample_rate
     )
-    mask = freqs >= SPECTROGRAM_Y_MIN
-    fig, ax = plt.subplots(figsize=SPECTROGRAM_FIGSIZE, dpi=SPECTROGRAM_DPI)
+    df = float(freqs[1] - freqs[0])
+    freq_edges = np.concatenate(
+        ([freqs[0] - df / 2.0], freqs[:-1] + df / 2.0, [freqs[-1] + df / 2.0])
+    )
+    time_edges = np.linspace(
+        0.0, float(Synth.RENDER_DURATION), db.shape[1] + 1
+    )
+    first_freq = int(np.searchsorted(freqs, SPECTROGRAM_Y_MIN, side="left"))
+    fig = plt.figure(figsize=SPECTROGRAM_FIGSIZE, dpi=SPECTROGRAM_DPI)
+    ax = fig.add_axes((0.0, 0.0, 1.0, 1.0))
     ax.pcolormesh(
-        times,
-        freqs[mask],
-        db[mask],
-        shading="auto",
+        time_edges,
+        freq_edges[first_freq:],
+        db[first_freq:],
+        shading="flat",
         cmap="magma",
         vmin=SPECTROGRAM_DB_FLOOR,
         vmax=SPECTROGRAM_DB_CEIL,
@@ -148,17 +156,9 @@ def write_spectrogram_png(
     ax.set_yscale("log")
     ax.set_xlim(0.0, float(Synth.RENDER_DURATION))
     ax.set_ylim(SPECTROGRAM_Y_MIN, min(SPECTROGRAM_Y_MAX, sample_rate / 2.0))
-    ax.set_yticks([100, 250, 500, 1000, 2000, 4000, 8000, 16000])
-    ax.set_yticklabels(["100", "250", "500", "1k", "2k", "4k", "8k", "16k"])
-    ax.set_xticks([0.0, 0.5, 1.0, 1.5, 2.0])
-    ax.set_xlabel("Time (s)", fontsize=6, labelpad=1)
-    ax.set_ylabel("Hz", fontsize=6, labelpad=1)
-    ax.tick_params(axis="both", labelsize=6, length=2, pad=1)
-    for spine in ("top", "right"):
-        ax.spines[spine].set_visible(False)
-    fig.tight_layout(pad=0.25)
+    ax.set_axis_off()
     path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(path, dpi=SPECTROGRAM_DPI, format="png")
+    fig.savefig(path, dpi=SPECTROGRAM_DPI, format="png", pad_inches=0.0)
     plt.close(fig)
 
 
@@ -352,7 +352,7 @@ def _build_index_html(manifest: dict[str, Any]) -> str:
   </div>
 
   <main>
-    <p class="page-note">Audio and spectrograms are peak-normalized to 0.8 for comfortable listening and visualization; the MRSTFT values shown are computed on the raw experiment renders (lower is better). Random search is available in the collapsed baseline row under each target. Spectrograms use a fixed 60 Hz–16 kHz log frequency axis and a shared 0 to −80 dB scale.</p>
+    <p class="page-note">Audio and spectrograms are peak-normalized to 0.8 for comfortable listening and visualization; the MRSTFT values shown are computed on the raw experiment renders (lower is better). Random search is available in the collapsed baseline row under each target. Spectrograms use a fixed 60 Hz–16 kHz log-frequency range and a shared 0 to −80 dB scale.</p>
     {sections}
   </main>
 
