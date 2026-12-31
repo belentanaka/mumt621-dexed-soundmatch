@@ -1,0 +1,7 @@
+auraloss==0.4.0
+cma==4.6.0
+deap==1.4.4
+dexed-py==0.3.0
+numpy==2.5.5
+pymoo==0.6.2.1
+torch==2.16.0
