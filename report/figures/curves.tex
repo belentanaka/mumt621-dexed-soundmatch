@@ -6,7 +6,7 @@
     ylabels at=edge left
   },
   width=0.94\linewidth,
-  height=0.50\linewidth,
+  height=0.58\linewidth,
   xmode=log,
   xmin=1000,
   xmax=40000,
@@ -24,12 +24,12 @@
 ]
 
 \nextgroupplot[
-  title={(a) Test 2: one FM pair (24 genes)},
-  ylabel={Best-so-far MRSTFT},
+  title={(a) T1: one FM pair (24 genes)},
+  ylabel={Mean BSF MRSTFT},
   xlabel={Function evaluations (log scale)},
   legend style={
-    at={(0.97,0.97)},
-    anchor=north east,
+    at={(0.03,0.03)},
+    anchor=south west,
     font=\scriptsize,
     draw=none,
     fill=white,
@@ -38,20 +38,20 @@
   },
   legend cell align=left
 ]
-\addplot[gaStyle] table[x=budget,y=ga,col sep=comma]{data/curves_test2.csv};
-\addlegendentry{GA}
 \addplot[rsStyle] table[x=budget,y=rs,col sep=comma]{data/curves_test2.csv};
 \addlegendentry{RS}
+\addplot[gaStyle] table[x=budget,y=ga,col sep=comma]{data/curves_test2.csv};
+\addlegendentry{GA}
 \addplot[cmaStyle] table[x=budget,y=cma,col sep=comma]{data/curves_test2.csv};
 \addlegendentry{CMA-ES}
 
 \nextgroupplot[
-  title={(b) Test 4: two FM pairs (48 genes)},
-  ylabel={Best-so-far MRSTFT},
+  title={(b) T2: two FM pairs (48 genes)},
+  ylabel={Mean BSF MRSTFT},
   xlabel={Function evaluations (log scale)}
 ]
-\addplot[gaStyle] table[x=budget,y=ga,col sep=comma]{data/curves_test4.csv};
 \addplot[rsStyle] table[x=budget,y=rs,col sep=comma]{data/curves_test4.csv};
+\addplot[gaStyle] table[x=budget,y=ga,col sep=comma]{data/curves_test4.csv};
 \addplot[cmaStyle] table[x=budget,y=cma,col sep=comma]{data/curves_test4.csv};
 
 \end{groupplot}

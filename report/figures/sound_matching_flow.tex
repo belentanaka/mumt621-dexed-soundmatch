@@ -1,0 +1,65 @@
+\begin{tikzpicture}[
+  x=1cm,
+  y=1cm,
+  block/.style={
+    draw=black!55,
+    rounded corners=2pt,
+    minimum width=1.65cm,
+    minimum height=0.58cm,
+    inner sep=2pt,
+    font=\scriptsize,
+    align=center,
+    fill=black!3
+  },
+  method/.style={block, minimum width=2.1cm, fill=opModulator!30, draw=opCarrier!70},
+  synth/.style={block, minimum width=1.55cm, fill=opModulator!30, draw=opCarrier!70},
+  targetbox/.style={block, minimum width=1.65cm, fill=opModulator!30, draw=opCarrier!70},
+  loss/.style={block, minimum width=1.7cm, fill=opCarrier!12, draw=opCarrier!70},
+  terminal/.style={block, minimum width=1.75cm, fill=black!3},
+  decision/.style={
+    diamond,
+    aspect=2.0,
+    draw=black!65,
+    fill=black!3,
+    inner sep=1.5pt,
+    font=\scriptsize,
+    align=center
+  },
+  arrow/.style={
+    -{Latex[length=1.5mm,width=1.0mm]},
+    draw=black!70,
+    line width=0.6pt
+  },
+  feedback/.style={
+    arrow,
+    dashed,
+    dash pattern=on 2.5pt off 1.5pt
+  }
+]
+
+% Boxes
+\node[method]   (method)   at (1.55,2.70) {Parameter estimation\\method (search or model)};
+\node[synth]    (synth)    at (3.95,2.70) {Synthesizer};
+\node[loss]     (loss)     at (6.25,2.70) {Similarity / loss\\$D(x,y)$};
+\node[targetbox](target)   at (6.25,3.95) {Target sound $y$};
+\node[decision] (decision) at (6.25,1.45) {Stop?};
+\node[terminal] (best)     at (6.25,0.42) {Best parameters $\theta^\ast$};
+
+% Candidate generation and comparison
+\draw[arrow] (method) -- node[above, font=\scriptsize] {$\theta$} (synth);
+\draw[arrow] (synth) -- node[above, font=\scriptsize] {$x$} (loss);
+\draw[arrow] (target) -- (loss);
+\draw[arrow] (loss) -- (decision);
+\draw[arrow] (decision) -- node[right, font=\scriptsize] {yes} (best);
+
+% Feedback loop for iterative search
+\draw[feedback] (decision.west) -- (0.10,1.45) -- (0.10,2.70) -- (method.west);
+\node[font=\scriptsize, text=black!65, fill=white, inner sep=1pt]
+  at (3.40,1.45) {no: update $\theta$};
+
+% Direct prediction path for learned models
+\draw[feedback] (target.north) -- (6.25,4.55) -- (1.55,4.55) -- (method.north);
+\node[font=\scriptsize, text=black!65, fill=white, inner sep=1pt]
+  at (3.90,4.55) {direct prediction (learned models)};
+
+\end{tikzpicture}

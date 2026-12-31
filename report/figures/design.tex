@@ -62,20 +62,20 @@
 % ------------------------------------------------------------------
 % Bottom: the two complete-stack conditions
 % ------------------------------------------------------------------
-\node[heading] at (4.05,2.10) {Complete FM stacks only};
+\node[heading] at (4.05,2.10) {Tests};
 \node[colhead] at (3.25,1.64) {Active operators};
-\node[colhead] at (7.05,1.64) {Genes};
+\node[colhead] at (7.05,1.64) {Parameters};
 
-\node[rowlabel] at (0.55,1.10) {Test 2};
-\node[rowlabel] at (0.55,0.15) {Test 4};
+\node[rowlabel] at (0.55,1.10) {T1};
+\node[rowlabel] at (0.55,0.15) {T2};
 
-% Test 2: complete pair 2 -> 1.
+% T1: complete pair 2 -> 1.
 \node[wop]  (t2op2) at (2.15,1.10) {OP2};
 \node[wcar] (t2op1) at (3.25,1.10) {OP1};
 \draw[ar] (t2op2.east) -- (t2op1.west);
 \node[font=\small] at (7.05,1.10) {$24$};
 
-% Test 4: complete pairs 2 -> 1 and 4 -> 3.
+% T2: complete pairs 2 -> 1 and 4 -> 3.
 \node[wop]  (t4op2) at (1.55,0.15) {OP2};
 \node[wcar] (t4op1) at (2.65,0.15) {OP1};
 \draw[ar] (t4op2.east) -- (t4op1.west);

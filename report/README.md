@@ -1,8 +1,8 @@
 # MUMT 621 report
 
 The active class report is written as a non-anonymous ISMIR-style paper on the
-uniform-range method-comparison study: GA, uniform random search, and CMA-ES on
-Tests 2 and 4 (one and two complete FM pairs). The archived four-test
+uniform-range method-comparison study: RS, GA, and CMA-ES on
+T1 and T2 (one and two complete FM pairs). The archived four-test
 main-v1min report is preserved locally in `report_main_v1min/` and in git
 history under the tag `main-v1min-report-frozen`.
 
@@ -17,8 +17,7 @@ The report is built from the completed calibration and 240-run main campaign:
 ```
 
 This writes the result tables, macros, and plot data, then compiles
-`report/main.pdf`. Running `./report/build.sh` without arguments instead writes
-clearly marked pending placeholders for layout checks.
+`report/main.pdf`.
 
 The main output directory contains `main_report.json` and a per-target summary
 `per_target.csv` with columns `test_number`, `target_idx`, `ga_mean`,
