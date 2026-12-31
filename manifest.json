@@ -1,0 +1,1469 @@
+{
+  "audition_peak": 0.8,
+  "campaign_id": "main_uniform_study",
+  "campaign_spec_digest": "b75054bd815a050bf706e2b335971e14bec07b13b65ab357233bd27e01f7fda7",
+  "conditions": [
+    {
+      "active_ops_zero_based": [
+        0,
+        1
+      ],
+      "summary": {
+        "cma": 1.0229264140129088,
+        "ga": 0.7637037746608257,
+        "random": 1.8849837183952332
+      },
+      "targets": [
+        {
+          "methods": {
+            "cma": {
+              "best": {
+                "audio": "assets/audio/test_02/target_00/cma_best.wav",
+                "best_fitness": 0.37359607219696045,
+                "method": "cma",
+                "normalized_peak": 0.800000011920929,
+                "raw_peak": 0.418701171875,
+                "rep_idx": 3,
+                "run_id": "main__cma__test02__target00__rep3",
+                "spectrogram": "assets/audio/test_02/target_00/cma_best.png",
+                "target_idx": 0,
+                "test_idx": 2
+              },
+              "median": {
+                "audio": "assets/audio/test_02/target_00/cma_median.wav",
+                "best_fitness": 1.0331403017044067,
+                "method": "cma",
+                "normalized_peak": 0.800000011920929,
+                "raw_peak": 0.420166015625,
+                "rep_idx": 1,
+                "run_id": "main__cma__test02__target00__rep1",
+                "spectrogram": "assets/audio/test_02/target_00/cma_median.png",
+                "target_idx": 0,
+                "test_idx": 2
+              }
+            },
+            "ga": {
+              "best": {
+                "audio": "assets/audio/test_02/target_00/ga_best.wav",
+                "best_fitness": 0.33532238006591797,
+                "method": "ga",
+                "normalized_peak": 0.7999999523162842,
+                "raw_peak": 0.42041015625,
+                "rep_idx": 3,
+                "run_id": "main__ga__test02__target00__rep3",
+                "spectrogram": "assets/audio/test_02/target_00/ga_best.png",
+                "target_idx": 0,
+                "test_idx": 2
+              },
+              "median": {
+                "audio": "assets/audio/test_02/target_00/ga_median.wav",
+                "best_fitness": 0.7530438303947449,
+                "method": "ga",
+                "normalized_peak": 0.7999999523162842,
+                "raw_peak": 0.42041015625,
+                "rep_idx": 0,
+                "run_id": "main__ga__test02__target00__rep0",
+                "spectrogram": "assets/audio/test_02/target_00/ga_median.png",
+                "target_idx": 0,
+                "test_idx": 2
+              }
+            },
+            "random": {
+              "best": {
+                "audio": "assets/audio/test_02/target_00/random_best.wav",
+                "best_fitness": 1.5836046934127808,
+                "method": "random",
+                "normalized_peak": 0.7999999523162842,
+                "raw_peak": 0.2724609375,
+                "rep_idx": 1,
+                "run_id": "main__random__test02__target00__rep1",
+                "spectrogram": "assets/audio/test_02/target_00/random_best.png",
+                "target_idx": 0,
+                "test_idx": 2
+              },
+              "median": {
+                "audio": "assets/audio/test_02/target_00/random_median.wav",
+                "best_fitness": 1.6919044256210327,
+                "method": "random",
+                "normalized_peak": 0.800000011920929,
+                "raw_peak": 0.074462890625,
+                "rep_idx": 2,
+                "run_id": "main__random__test02__target00__rep2",
+                "spectrogram": "assets/audio/test_02/target_00/random_median.png",
+                "target_idx": 0,
+                "test_idx": 2
+              }
+            }
+          },
+          "target_audio": "assets/audio/test_02/target_00/target.wav",
+          "target_idx": 0,
+          "target_raw_peak": 0.353515625,
+          "target_spectrogram": "assets/audio/test_02/target_00/target.png",
+          "test_idx": 2
+        },
+        {
+          "methods": {
+            "cma": {
+              "best": {
+                "audio": "assets/audio/test_02/target_01/cma_best.wav",
+                "best_fitness": 1.2220180034637451,
+                "method": "cma",
+                "normalized_peak": 0.800000011920929,
+                "raw_peak": 0.162109375,
+                "rep_idx": 3,
+                "run_id": "main__cma__test02__target01__rep3",
+                "spectrogram": "assets/audio/test_02/target_01/cma_best.png",
+                "target_idx": 1,
+                "test_idx": 2
+              },
+              "median": {
+                "audio": "assets/audio/test_02/target_01/cma_median.wav",
+                "best_fitness": 1.4116325378417969,
+                "method": "cma",
+                "normalized_peak": 0.800000011920929,
+                "raw_peak": 0.162109375,
+                "rep_idx": 4,
+                "run_id": "main__cma__test02__target01__rep4",
+                "spectrogram": "assets/audio/test_02/target_01/cma_median.png",
+                "target_idx": 1,
+                "test_idx": 2
+              }
+            },
+            "ga": {
+              "best": {
+                "audio": "assets/audio/test_02/target_01/ga_best.wav",
+                "best_fitness": 0.47188735008239746,
+                "method": "ga",
+                "normalized_peak": 0.800000011920929,
+                "raw_peak": 0.229248046875,
+                "rep_idx": 0,
+                "run_id": "main__ga__test02__target01__rep0",
+                "spectrogram": "assets/audio/test_02/target_01/ga_best.png",
+                "target_idx": 1,
+                "test_idx": 2
+              },
+              "median": {
+                "audio": "assets/audio/test_02/target_01/ga_median.wav",
+                "best_fitness": 0.8117086291313171,
+                "method": "ga",
+                "normalized_peak": 0.7999999523162842,
+                "raw_peak": 0.210205078125,
+                "rep_idx": 4,
+                "run_id": "main__ga__test02__target01__rep4",
+                "spectrogram": "assets/audio/test_02/target_01/ga_median.png",
+                "target_idx": 1,
+                "test_idx": 2
+              }
+            },
+            "random": {
+              "best": {
+                "audio": "assets/audio/test_02/target_01/random_best.wav",
+                "best_fitness": 2.4189860820770264,
+                "method": "random",
+                "normalized_peak": 0.800000011920929,
+                "raw_peak": 0.176513671875,
+                "rep_idx": 4,
+                "run_id": "main__random__test02__target01__rep4",
+                "spectrogram": "assets/audio/test_02/target_01/random_best.png",
+                "target_idx": 1,
+                "test_idx": 2
+              },
+              "median": {
+                "audio": "assets/audio/test_02/target_01/random_median.wav",
+                "best_fitness": 2.489074230194092,
+                "method": "random",
+                "normalized_peak": 0.800000011920929,
+                "raw_peak": 0.0185546875,
+                "rep_idx": 2,
+                "run_id": "main__random__test02__target01__rep2",
+                "spectrogram": "assets/audio/test_02/target_01/random_median.png",
+                "target_idx": 1,
+                "test_idx": 2
+              }
+            }
+          },
+          "target_audio": "assets/audio/test_02/target_01/target.wav",
+          "target_idx": 1,
+          "target_raw_peak": 0.229248046875,
+          "target_spectrogram": "assets/audio/test_02/target_01/target.png",
+          "test_idx": 2
+        },
+        {
+          "methods": {
+            "cma": {
+              "best": {
+                "audio": "assets/audio/test_02/target_02/cma_best.wav",
+                "best_fitness": 0.830531656742096,
+                "method": "cma",
+                "normalized_peak": 0.800000011920929,
+                "raw_peak": 0.457763671875,
+                "rep_idx": 0,
+                "run_id": "main__cma__test02__target02__rep0",
+                "spectrogram": "assets/audio/test_02/target_02/cma_best.png",
+                "target_idx": 2,
+                "test_idx": 2
+              },
+              "median": {
+                "audio": "assets/audio/test_02/target_02/cma_median.wav",
+                "best_fitness": 1.0883833169937134,
+                "method": "cma",
+                "normalized_peak": 0.800000011920929,
+                "raw_peak": 0.25,
+                "rep_idx": 1,
+                "run_id": "main__cma__test02__target02__rep1",
+                "spectrogram": "assets/audio/test_02/target_02/cma_median.png",
+                "target_idx": 2,
+                "test_idx": 2
+              }
+            },
+            "ga": {
+              "best": {
+                "audio": "assets/audio/test_02/target_02/ga_best.wav",
+                "best_fitness": 0.6084054708480835,
+                "method": "ga",
+                "normalized_peak": 0.800000011920929,
+                "raw_peak": 0.32421875,
+                "rep_idx": 4,
+                "run_id": "main__ga__test02__target02__rep4",
+                "spectrogram": "assets/audio/test_02/target_02/ga_best.png",
+                "target_idx": 2,
+                "test_idx": 2
+              },
+              "median": {
+                "audio": "assets/audio/test_02/target_02/ga_median.wav",
+                "best_fitness": 0.810596227645874,
+                "method": "ga",
+                "normalized_peak": 0.800000011920929,
+                "raw_peak": 0.419921875,
+                "rep_idx": 0,
+                "run_id": "main__ga__test02__target02__rep0",
+                "spectrogram": "assets/audio/test_02/target_02/ga_median.png",
+                "target_idx": 2,
+                "test_idx": 2
+              }
+            },
+            "random": {
+              "best": {
+                "audio": "assets/audio/test_02/target_02/random_best.wav",
+                "best_fitness": 1.6646591424942017,
+                "method": "random",
+                "normalized_peak": 0.7999999523162842,
+                "raw_peak": 0.1767578125,
+                "rep_idx": 0,
+                "run_id": "main__random__test02__target02__rep0",
+                "spectrogram": "assets/audio/test_02/target_02/random_best.png",
+                "target_idx": 2,
+                "test_idx": 2
+              },
+              "median": {
+                "audio": "assets/audio/test_02/target_02/random_median.wav",
+                "best_fitness": 1.8019217252731323,
+                "method": "random",
+                "normalized_peak": 0.800000011920929,
+                "raw_peak": 0.54443359375,
+                "rep_idx": 3,
+                "run_id": "main__random__test02__target02__rep3",
+                "spectrogram": "assets/audio/test_02/target_02/random_median.png",
+                "target_idx": 2,
+                "test_idx": 2
+              }
+            }
+          },
+          "target_audio": "assets/audio/test_02/target_02/target.wav",
+          "target_idx": 2,
+          "target_raw_peak": 0.45751953125,
+          "target_spectrogram": "assets/audio/test_02/target_02/target.png",
+          "test_idx": 2
+        },
+        {
+          "methods": {
+            "cma": {
+              "best": {
+                "audio": "assets/audio/test_02/target_03/cma_best.wav",
+                "best_fitness": 0.775667667388916,
+                "method": "cma",
+                "normalized_peak": 0.7999999523162842,
+                "raw_peak": 0.691162109375,
+                "rep_idx": 0,
+                "run_id": "main__cma__test02__target03__rep0",
+                "spectrogram": "assets/audio/test_02/target_03/cma_best.png",
+                "target_idx": 3,
+                "test_idx": 2
+              },
+              "median": {
+                "audio": "assets/audio/test_02/target_03/cma_median.wav",
+                "best_fitness": 0.9299958348274231,
+                "method": "cma",
+                "normalized_peak": 0.800000011920929,
+                "raw_peak": 0.192626953125,
+                "rep_idx": 4,
+                "run_id": "main__cma__test02__target03__rep4",
+                "spectrogram": "assets/audio/test_02/target_03/cma_median.png",
+                "target_idx": 3,
+                "test_idx": 2
+              }
+            },
+            "ga": {
+              "best": {
+                "audio": "assets/audio/test_02/target_03/ga_best.wav",
+                "best_fitness": 0.3208853304386139,
+                "method": "ga",
+                "normalized_peak": 0.800000011920929,
+                "raw_peak": 0.25,
+                "rep_idx": 0,
+                "run_id": "main__ga__test02__target03__rep0",
+                "spectrogram": "assets/audio/test_02/target_03/ga_best.png",
+                "target_idx": 3,
+                "test_idx": 2
+              },
+              "median": {
+                "audio": "assets/audio/test_02/target_03/ga_median.wav",
+                "best_fitness": 0.8464133739471436,
+                "method": "ga",
+                "normalized_peak": 0.7999999523162842,
+                "raw_peak": 0.210205078125,
+                "rep_idx": 3,
+                "run_id": "main__ga__test02__target03__rep3",
+                "spectrogram": "assets/audio/test_02/target_03/ga_median.png",
+                "target_idx": 3,
+                "test_idx": 2
+              }
+            },
+            "random": {
+              "best": {
+                "audio": "assets/audio/test_02/target_03/random_best.wav",
+                "best_fitness": 1.5708931684494019,
+                "method": "random",
+                "normalized_peak": 0.800000011920929,
+                "raw_peak": 0.125,
+                "rep_idx": 0,
+                "run_id": "main__random__test02__target03__rep0",
+                "spectrogram": "assets/audio/test_02/target_03/random_best.png",
+                "target_idx": 3,
+                "test_idx": 2
+              },
+              "median": {
+                "audio": "assets/audio/test_02/target_03/random_median.wav",
+                "best_fitness": 1.648158073425293,
+                "method": "random",
+                "normalized_peak": 0.7999999523162842,
+                "raw_peak": 0.148681640625,
+                "rep_idx": 4,
+                "run_id": "main__random__test02__target03__rep4",
+                "spectrogram": "assets/audio/test_02/target_03/random_median.png",
+                "target_idx": 3,
+                "test_idx": 2
+              }
+            }
+          },
+          "target_audio": "assets/audio/test_02/target_03/target.wav",
+          "target_idx": 3,
+          "target_raw_peak": 0.82666015625,
+          "target_spectrogram": "assets/audio/test_02/target_03/target.png",
+          "test_idx": 2
+        },
+        {
+          "methods": {
+            "cma": {
+              "best": {
+                "audio": "assets/audio/test_02/target_04/cma_best.wav",
+                "best_fitness": 1.029213547706604,
+                "method": "cma",
+                "normalized_peak": 0.800000011920929,
+                "raw_peak": 0.19287109375,
+                "rep_idx": 0,
+                "run_id": "main__cma__test02__target04__rep0",
+                "spectrogram": "assets/audio/test_02/target_04/cma_best.png",
+                "target_idx": 4,
+                "test_idx": 2
+              },
+              "median": {
+                "audio": "assets/audio/test_02/target_04/cma_median.wav",
+                "best_fitness": 1.3479048013687134,
+                "method": "cma",
+                "normalized_peak": 0.800000011920929,
+                "raw_peak": 0.162109375,
+                "rep_idx": 2,
+                "run_id": "main__cma__test02__target04__rep2",
+                "spectrogram": "assets/audio/test_02/target_04/cma_median.png",
+                "target_idx": 4,
+                "test_idx": 2
+              }
+            },
+            "ga": {
+              "best": {
+                "audio": "assets/audio/test_02/target_04/ga_best.wav",
+                "best_fitness": 0.4742872416973114,
+                "method": "ga",
+                "normalized_peak": 0.800000011920929,
+                "raw_peak": 0.176513671875,
+                "rep_idx": 0,
+                "run_id": "main__ga__test02__target04__rep0",
+                "spectrogram": "assets/audio/test_02/target_04/ga_best.png",
+                "target_idx": 4,
+                "test_idx": 2
+              },
+              "median": {
+                "audio": "assets/audio/test_02/target_04/ga_median.wav",
+                "best_fitness": 0.7512924075126648,
+                "method": "ga",
+                "normalized_peak": 0.800000011920929,
+                "raw_peak": 0.176513671875,
+                "rep_idx": 4,
+                "run_id": "main__ga__test02__target04__rep4",
+                "spectrogram": "assets/audio/test_02/target_04/ga_median.png",
+                "target_idx": 4,
+                "test_idx": 2
+              }
+            },
+            "random": {
+              "best": {
+                "audio": "assets/audio/test_02/target_04/random_best.wav",
+                "best_fitness": 1.7231048345565796,
+                "method": "random",
+                "normalized_peak": 0.800000011920929,
+                "raw_peak": 0.014404296875,
+                "rep_idx": 2,
+                "run_id": "main__random__test02__target04__rep2",
+                "spectrogram": "assets/audio/test_02/target_04/random_best.png",
+                "target_idx": 4,
+                "test_idx": 2
+              },
+              "median": {
+                "audio": "assets/audio/test_02/target_04/random_median.wav",
+                "best_fitness": 1.7400115728378296,
+                "method": "random",
+                "normalized_peak": 0.800000011920929,
+                "raw_peak": 0.015625,
+                "rep_idx": 1,
+                "run_id": "main__random__test02__target04__rep1",
+                "spectrogram": "assets/audio/test_02/target_04/random_median.png",
+                "target_idx": 4,
+                "test_idx": 2
+              }
+            }
+          },
+          "target_audio": "assets/audio/test_02/target_04/target.wav",
+          "target_idx": 4,
+          "target_raw_peak": 0.148681640625,
+          "target_spectrogram": "assets/audio/test_02/target_04/target.png",
+          "test_idx": 2
+        },
+        {
+          "methods": {
+            "cma": {
+              "best": {
+                "audio": "assets/audio/test_02/target_05/cma_best.wav",
+                "best_fitness": 0.7508061528205872,
+                "method": "cma",
+                "normalized_peak": 0.800000011920929,
+                "raw_peak": 0.162109375,
+                "rep_idx": 4,
+                "run_id": "main__cma__test02__target05__rep4",
+                "spectrogram": "assets/audio/test_02/target_05/cma_best.png",
+                "target_idx": 5,
+                "test_idx": 2
+              },
+              "median": {
+                "audio": "assets/audio/test_02/target_05/cma_median.wav",
+                "best_fitness": 0.7806305289268494,
+                "method": "cma",
+                "normalized_peak": 0.800000011920929,
+                "raw_peak": 0.192626953125,
+                "rep_idx": 2,
+                "run_id": "main__cma__test02__target05__rep2",
+                "spectrogram": "assets/audio/test_02/target_05/cma_median.png",
+                "target_idx": 5,
+                "test_idx": 2
+              }
+            },
+            "ga": {
+              "best": {
+                "audio": "assets/audio/test_02/target_05/ga_best.wav",
+                "best_fitness": 0.6782784461975098,
+                "method": "ga",
+                "normalized_peak": 0.7999999523162842,
+                "raw_peak": 0.1767578125,
+                "rep_idx": 3,
+                "run_id": "main__ga__test02__target05__rep3",
+                "spectrogram": "assets/audio/test_02/target_05/ga_best.png",
+                "target_idx": 5,
+                "test_idx": 2
+              },
+              "median": {
+                "audio": "assets/audio/test_02/target_05/ga_median.wav",
+                "best_fitness": 0.7999691963195801,
+                "method": "ga",
+                "normalized_peak": 0.800000011920929,
+                "raw_peak": 0.161865234375,
+                "rep_idx": 1,
+                "run_id": "main__ga__test02__target05__rep1",
+                "spectrogram": "assets/audio/test_02/target_05/ga_median.png",
+                "target_idx": 5,
+                "test_idx": 2
+              }
+            },
+            "random": {
+              "best": {
+                "audio": "assets/audio/test_02/target_05/random_best.wav",
+                "best_fitness": 1.6397132873535156,
+                "method": "random",
+                "normalized_peak": 0.7999999523162842,
+                "raw_peak": 0.08837890625,
+                "rep_idx": 0,
+                "run_id": "main__random__test02__target05__rep0",
+                "spectrogram": "assets/audio/test_02/target_05/random_best.png",
+                "target_idx": 5,
+                "test_idx": 2
+              },
+              "median": {
+                "audio": "assets/audio/test_02/target_05/random_median.wav",
+                "best_fitness": 1.661961555480957,
+                "method": "random",
+                "normalized_peak": 0.800000011920929,
+                "raw_peak": 0.01708984375,
+                "rep_idx": 3,
+                "run_id": "main__random__test02__target05__rep3",
+                "spectrogram": "assets/audio/test_02/target_05/random_median.png",
+                "target_idx": 5,
+                "test_idx": 2
+              }
+            }
+          },
+          "target_audio": "assets/audio/test_02/target_05/target.wav",
+          "target_idx": 5,
+          "target_raw_peak": 0.323974609375,
+          "target_spectrogram": "assets/audio/test_02/target_05/target.png",
+          "test_idx": 2
+        },
+        {
+          "methods": {
+            "cma": {
+              "best": {
+                "audio": "assets/audio/test_02/target_06/cma_best.wav",
+                "best_fitness": 0.5129923224449158,
+                "method": "cma",
+                "normalized_peak": 0.800000011920929,
+                "raw_peak": 0.707275390625,
+                "rep_idx": 2,
+                "run_id": "main__cma__test02__target06__rep2",
+                "spectrogram": "assets/audio/test_02/target_06/cma_best.png",
+                "target_idx": 6,
+                "test_idx": 2
+              },
+              "median": {
+                "audio": "assets/audio/test_02/target_06/cma_median.wav",
+                "best_fitness": 0.7814559936523438,
+                "method": "cma",
+                "normalized_peak": 0.800000011920929,
+                "raw_peak": 0.705322265625,
+                "rep_idx": 3,
+                "run_id": "main__cma__test02__target06__rep3",
+                "spectrogram": "assets/audio/test_02/target_06/cma_median.png",
+                "target_idx": 6,
+                "test_idx": 2
+              }
+            },
+            "ga": {
+              "best": {
+                "audio": "assets/audio/test_02/target_06/ga_best.wav",
+                "best_fitness": 0.5105128884315491,
+                "method": "ga",
+                "normalized_peak": 0.800000011920929,
+                "raw_peak": 0.706787109375,
+                "rep_idx": 3,
+                "run_id": "main__ga__test02__target06__rep3",
+                "spectrogram": "assets/audio/test_02/target_06/ga_best.png",
+                "target_idx": 6,
+                "test_idx": 2
+              },
+              "median": {
+                "audio": "assets/audio/test_02/target_06/ga_median.wav",
+                "best_fitness": 0.6483685970306396,
+                "method": "ga",
+                "normalized_peak": 0.800000011920929,
+                "raw_peak": 0.70654296875,
+                "rep_idx": 2,
+                "run_id": "main__ga__test02__target06__rep2",
+                "spectrogram": "assets/audio/test_02/target_06/ga_median.png",
+                "target_idx": 6,
+                "test_idx": 2
+              }
+            },
+            "random": {
+              "best": {
+                "audio": "assets/audio/test_02/target_06/random_best.wav",
+                "best_fitness": 2.1668787002563477,
+                "method": "random",
+                "normalized_peak": 0.800000011920929,
+                "raw_peak": 0.32421875,
+                "rep_idx": 4,
+                "run_id": "main__random__test02__target06__rep4",
+                "spectrogram": "assets/audio/test_02/target_06/random_best.png",
+                "target_idx": 6,
+                "test_idx": 2
+              },
+              "median": {
+                "audio": "assets/audio/test_02/target_06/random_median.wav",
+                "best_fitness": 2.2417948246002197,
+                "method": "random",
+                "normalized_peak": 0.7999999523162842,
+                "raw_peak": 0.148681640625,
+                "rep_idx": 3,
+                "run_id": "main__random__test02__target06__rep3",
+                "spectrogram": "assets/audio/test_02/target_06/random_median.png",
+                "target_idx": 6,
+                "test_idx": 2
+              }
+            }
+          },
+          "target_audio": "assets/audio/test_02/target_06/target.wav",
+          "target_idx": 6,
+          "target_raw_peak": 0.706787109375,
+          "target_spectrogram": "assets/audio/test_02/target_06/target.png",
+          "test_idx": 2
+        },
+        {
+          "methods": {
+            "cma": {
+              "best": {
+                "audio": "assets/audio/test_02/target_07/cma_best.wav",
+                "best_fitness": 0.7514757513999939,
+                "method": "cma",
+                "normalized_peak": 0.800000011920929,
+                "raw_peak": 0.3232421875,
+                "rep_idx": 0,
+                "run_id": "main__cma__test02__target07__rep0",
+                "spectrogram": "assets/audio/test_02/target_07/cma_best.png",
+                "target_idx": 7,
+                "test_idx": 2
+              },
+              "median": {
+                "audio": "assets/audio/test_02/target_07/cma_median.wav",
+                "best_fitness": 0.9468598365783691,
+                "method": "cma",
+                "normalized_peak": 0.7999999523162842,
+                "raw_peak": 0.29736328125,
+                "rep_idx": 4,
+                "run_id": "main__cma__test02__target07__rep4",
+                "spectrogram": "assets/audio/test_02/target_07/cma_median.png",
+                "target_idx": 7,
+                "test_idx": 2
+              }
+            },
+            "ga": {
+              "best": {
+                "audio": "assets/audio/test_02/target_07/ga_best.wav",
+                "best_fitness": 0.0,
+                "method": "ga",
+                "normalized_peak": 0.7999999523162842,
+                "raw_peak": 0.35009765625,
+                "rep_idx": 3,
+                "run_id": "main__ga__test02__target07__rep3",
+                "spectrogram": "assets/audio/test_02/target_07/ga_best.png",
+                "target_idx": 7,
+                "test_idx": 2
+              },
+              "median": {
+                "audio": "assets/audio/test_02/target_07/ga_median.wav",
+                "best_fitness": 0.6852349638938904,
+                "method": "ga",
+                "normalized_peak": 0.800000011920929,
+                "raw_peak": 0.323974609375,
+                "rep_idx": 2,
+                "run_id": "main__ga__test02__target07__rep2",
+                "spectrogram": "assets/audio/test_02/target_07/ga_median.png",
+                "target_idx": 7,
+                "test_idx": 2
+              }
+            },
+            "random": {
+              "best": {
+                "audio": "assets/audio/test_02/target_07/random_best.wav",
+                "best_fitness": 1.6790622472763062,
+                "method": "random",
+                "normalized_peak": 0.800000011920929,
+                "raw_peak": 0.0341796875,
+                "rep_idx": 1,
+                "run_id": "main__random__test02__target07__rep1",
+                "spectrogram": "assets/audio/test_02/target_07/random_best.png",
+                "target_idx": 7,
+                "test_idx": 2
+              },
+              "median": {
+                "audio": "assets/audio/test_02/target_07/random_median.wav",
+                "best_fitness": 1.7378488779067993,
+                "method": "random",
+                "normalized_peak": 0.800000011920929,
+                "raw_peak": 0.014404296875,
+                "rep_idx": 0,
+                "run_id": "main__random__test02__target07__rep0",
+                "spectrogram": "assets/audio/test_02/target_07/random_median.png",
+                "target_idx": 7,
+                "test_idx": 2
+              }
+            }
+          },
+          "target_audio": "assets/audio/test_02/target_07/target.wav",
+          "target_idx": 7,
+          "target_raw_peak": 0.35009765625,
+          "target_spectrogram": "assets/audio/test_02/target_07/target.png",
+          "test_idx": 2
+        }
+      ],
+      "test_idx": 2
+    },
+    {
+      "active_ops_zero_based": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "summary": {
+        "cma": 1.2857382223010063,
+        "ga": 1.0891109570860862,
+        "random": 1.962712600827217
+      },
+      "targets": [
+        {
+          "methods": {
+            "cma": {
+              "best": {
+                "audio": "assets/audio/test_04/target_00/cma_best.wav",
+                "best_fitness": 1.295313835144043,
+                "method": "cma",
+                "normalized_peak": 0.7999999523162842,
+                "raw_peak": 0.078369140625,
+                "rep_idx": 2,
+                "run_id": "main__cma__test04__target00__rep2",
+                "spectrogram": "assets/audio/test_04/target_00/cma_best.png",
+                "target_idx": 0,
+                "test_idx": 4
+              },
+              "median": {
+                "audio": "assets/audio/test_04/target_00/cma_median.wav",
+                "best_fitness": 1.5023374557495117,
+                "method": "cma",
+                "normalized_peak": 0.800000011920929,
+                "raw_peak": 0.068359375,
+                "rep_idx": 4,
+                "run_id": "main__cma__test04__target00__rep4",
+                "spectrogram": "assets/audio/test_04/target_00/cma_median.png",
+                "target_idx": 0,
+                "test_idx": 4
+              }
+            },
+            "ga": {
+              "best": {
+                "audio": "assets/audio/test_04/target_00/ga_best.wav",
+                "best_fitness": 0.7498552203178406,
+                "method": "ga",
+                "normalized_peak": 0.800000011920929,
+                "raw_peak": 0.152099609375,
+                "rep_idx": 4,
+                "run_id": "main__ga__test04__target00__rep4",
+                "spectrogram": "assets/audio/test_04/target_00/ga_best.png",
+                "target_idx": 0,
+                "test_idx": 4
+              },
+              "median": {
+                "audio": "assets/audio/test_04/target_00/ga_median.wav",
+                "best_fitness": 1.3301913738250732,
+                "method": "ga",
+                "normalized_peak": 0.7999999523162842,
+                "raw_peak": 0.094482421875,
+                "rep_idx": 1,
+                "run_id": "main__ga__test04__target00__rep1",
+                "spectrogram": "assets/audio/test_04/target_00/ga_median.png",
+                "target_idx": 0,
+                "test_idx": 4
+              }
+            },
+            "random": {
+              "best": {
+                "audio": "assets/audio/test_04/target_00/random_best.wav",
+                "best_fitness": 1.9326897859573364,
+                "method": "random",
+                "normalized_peak": 0.800000011920929,
+                "raw_peak": 0.081298828125,
+                "rep_idx": 2,
+                "run_id": "main__random__test04__target00__rep2",
+                "spectrogram": "assets/audio/test_04/target_00/random_best.png",
+                "target_idx": 0,
+                "test_idx": 4
+              },
+              "median": {
+                "audio": "assets/audio/test_04/target_00/random_median.wav",
+                "best_fitness": 2.161362648010254,
+                "method": "random",
+                "normalized_peak": 0.800000011920929,
+                "raw_peak": 0.047119140625,
+                "rep_idx": 1,
+                "run_id": "main__random__test04__target00__rep1",
+                "spectrogram": "assets/audio/test_04/target_00/random_median.png",
+                "target_idx": 0,
+                "test_idx": 4
+              }
+            }
+          },
+          "target_audio": "assets/audio/test_04/target_00/target.wav",
+          "target_idx": 0,
+          "target_raw_peak": 0.46142578125,
+          "target_spectrogram": "assets/audio/test_04/target_00/target.png",
+          "test_idx": 4
+        },
+        {
+          "methods": {
+            "cma": {
+              "best": {
+                "audio": "assets/audio/test_04/target_01/cma_best.wav",
+                "best_fitness": 1.0557645559310913,
+                "method": "cma",
+                "normalized_peak": 0.800000011920929,
+                "raw_peak": 0.184814453125,
+                "rep_idx": 0,
+                "run_id": "main__cma__test04__target01__rep0",
+                "spectrogram": "assets/audio/test_04/target_01/cma_best.png",
+                "target_idx": 1,
+                "test_idx": 4
+              },
+              "median": {
+                "audio": "assets/audio/test_04/target_01/cma_median.wav",
+                "best_fitness": 1.0876425504684448,
+                "method": "cma",
+                "normalized_peak": 0.800000011920929,
+                "raw_peak": 0.265869140625,
+                "rep_idx": 1,
+                "run_id": "main__cma__test04__target01__rep1",
+                "spectrogram": "assets/audio/test_04/target_01/cma_median.png",
+                "target_idx": 1,
+                "test_idx": 4
+              }
+            },
+            "ga": {
+              "best": {
+                "audio": "assets/audio/test_04/target_01/ga_best.wav",
+                "best_fitness": 0.9070306420326233,
+                "method": "ga",
+                "normalized_peak": 0.800000011920929,
+                "raw_peak": 0.337158203125,
+                "rep_idx": 0,
+                "run_id": "main__ga__test04__target01__rep0",
+                "spectrogram": "assets/audio/test_04/target_01/ga_best.png",
+                "target_idx": 1,
+                "test_idx": 4
+              },
+              "median": {
+                "audio": "assets/audio/test_04/target_01/ga_median.wav",
+                "best_fitness": 1.0893510580062866,
+                "method": "ga",
+                "normalized_peak": 0.800000011920929,
+                "raw_peak": 0.698974609375,
+                "rep_idx": 3,
+                "run_id": "main__ga__test04__target01__rep3",
+                "spectrogram": "assets/audio/test_04/target_01/ga_median.png",
+                "target_idx": 1,
+                "test_idx": 4
+              }
+            },
+            "random": {
+              "best": {
+                "audio": "assets/audio/test_04/target_01/random_best.wav",
+                "best_fitness": 1.8154979944229126,
+                "method": "random",
+                "normalized_peak": 0.800000011920929,
+                "raw_peak": 0.105224609375,
+                "rep_idx": 3,
+                "run_id": "main__random__test04__target01__rep3",
+                "spectrogram": "assets/audio/test_04/target_01/random_best.png",
+                "target_idx": 1,
+                "test_idx": 4
+              },
+              "median": {
+                "audio": "assets/audio/test_04/target_01/random_median.wav",
+                "best_fitness": 1.9087921380996704,
+                "method": "random",
+                "normalized_peak": 0.800000011920929,
+                "raw_peak": 0.212158203125,
+                "rep_idx": 4,
+                "run_id": "main__random__test04__target01__rep4",
+                "spectrogram": "assets/audio/test_04/target_01/random_median.png",
+                "target_idx": 1,
+                "test_idx": 4
+              }
+            }
+          },
+          "target_audio": "assets/audio/test_04/target_01/target.wav",
+          "target_idx": 1,
+          "target_raw_peak": 0.8466796875,
+          "target_spectrogram": "assets/audio/test_04/target_01/target.png",
+          "test_idx": 4
+        },
+        {
+          "methods": {
+            "cma": {
+              "best": {
+                "audio": "assets/audio/test_04/target_02/cma_best.wav",
+                "best_fitness": 0.9296913743019104,
+                "method": "cma",
+                "normalized_peak": 0.800000011920929,
+                "raw_peak": 0.11279296875,
+                "rep_idx": 4,
+                "run_id": "main__cma__test04__target02__rep4",
+                "spectrogram": "assets/audio/test_04/target_02/cma_best.png",
+                "target_idx": 2,
+                "test_idx": 4
+              },
+              "median": {
+                "audio": "assets/audio/test_04/target_02/cma_median.wav",
+                "best_fitness": 0.9712090492248535,
+                "method": "cma",
+                "normalized_peak": 0.7999999523162842,
+                "raw_peak": 0.0927734375,
+                "rep_idx": 2,
+                "run_id": "main__cma__test04__target02__rep2",
+                "spectrogram": "assets/audio/test_04/target_02/cma_median.png",
+                "target_idx": 2,
+                "test_idx": 4
+              }
+            },
+            "ga": {
+              "best": {
+                "audio": "assets/audio/test_04/target_02/ga_best.wav",
+                "best_fitness": 0.8690136075019836,
+                "method": "ga",
+                "normalized_peak": 0.800000011920929,
+                "raw_peak": 0.13671875,
+                "rep_idx": 0,
+                "run_id": "main__ga__test04__target02__rep0",
+                "spectrogram": "assets/audio/test_04/target_02/ga_best.png",
+                "target_idx": 2,
+                "test_idx": 4
+              },
+              "median": {
+                "audio": "assets/audio/test_04/target_02/ga_median.wav",
+                "best_fitness": 0.9218980669975281,
+                "method": "ga",
+                "normalized_peak": 0.800000011920929,
+                "raw_peak": 0.077880859375,
+                "rep_idx": 1,
+                "run_id": "main__ga__test04__target02__rep1",
+                "spectrogram": "assets/audio/test_04/target_02/ga_median.png",
+                "target_idx": 2,
+                "test_idx": 4
+              }
+            },
+            "random": {
+              "best": {
+                "audio": "assets/audio/test_04/target_02/random_best.wav",
+                "best_fitness": 1.2523164749145508,
+                "method": "random",
+                "normalized_peak": 0.800000011920929,
+                "raw_peak": 0.068359375,
+                "rep_idx": 2,
+                "run_id": "main__random__test04__target02__rep2",
+                "spectrogram": "assets/audio/test_04/target_02/random_best.png",
+                "target_idx": 2,
+                "test_idx": 4
+              },
+              "median": {
+                "audio": "assets/audio/test_04/target_02/random_median.wav",
+                "best_fitness": 1.460245966911316,
+                "method": "random",
+                "normalized_peak": 0.800000011920929,
+                "raw_peak": 0.048583984375,
+                "rep_idx": 3,
+                "run_id": "main__random__test04__target02__rep3",
+                "spectrogram": "assets/audio/test_04/target_02/random_median.png",
+                "target_idx": 2,
+                "test_idx": 4
+              }
+            }
+          },
+          "target_audio": "assets/audio/test_04/target_02/target.wav",
+          "target_idx": 2,
+          "target_raw_peak": 0.151611328125,
+          "target_spectrogram": "assets/audio/test_04/target_02/target.png",
+          "test_idx": 4
+        },
+        {
+          "methods": {
+            "cma": {
+              "best": {
+                "audio": "assets/audio/test_04/target_03/cma_best.wav",
+                "best_fitness": 1.2585242986679077,
+                "method": "cma",
+                "normalized_peak": 0.7999999523162842,
+                "raw_peak": 0.29736328125,
+                "rep_idx": 4,
+                "run_id": "main__cma__test04__target03__rep4",
+                "spectrogram": "assets/audio/test_04/target_03/cma_best.png",
+                "target_idx": 3,
+                "test_idx": 4
+              },
+              "median": {
+                "audio": "assets/audio/test_04/target_03/cma_median.wav",
+                "best_fitness": 1.3218421936035156,
+                "method": "cma",
+                "normalized_peak": 0.800000011920929,
+                "raw_peak": 0.296875,
+                "rep_idx": 2,
+                "run_id": "main__cma__test04__target03__rep2",
+                "spectrogram": "assets/audio/test_04/target_03/cma_median.png",
+                "target_idx": 3,
+                "test_idx": 4
+              }
+            },
+            "ga": {
+              "best": {
+                "audio": "assets/audio/test_04/target_03/ga_best.wav",
+                "best_fitness": 0.7524633407592773,
+                "method": "ga",
+                "normalized_peak": 0.7999999523162842,
+                "raw_peak": 0.279052734375,
+                "rep_idx": 1,
+                "run_id": "main__ga__test04__target03__rep1",
+                "spectrogram": "assets/audio/test_04/target_03/ga_best.png",
+                "target_idx": 3,
+                "test_idx": 4
+              },
+              "median": {
+                "audio": "assets/audio/test_04/target_03/ga_median.wav",
+                "best_fitness": 0.9853410720825195,
+                "method": "ga",
+                "normalized_peak": 0.800000011920929,
+                "raw_peak": 0.14111328125,
+                "rep_idx": 3,
+                "run_id": "main__ga__test04__target03__rep3",
+                "spectrogram": "assets/audio/test_04/target_03/ga_median.png",
+                "target_idx": 3,
+                "test_idx": 4
+              }
+            },
+            "random": {
+              "best": {
+                "audio": "assets/audio/test_04/target_03/random_best.wav",
+                "best_fitness": 1.7968014478683472,
+                "method": "random",
+                "normalized_peak": 0.800000011920929,
+                "raw_peak": 0.081298828125,
+                "rep_idx": 4,
+                "run_id": "main__random__test04__target03__rep4",
+                "spectrogram": "assets/audio/test_04/target_03/random_best.png",
+                "target_idx": 3,
+                "test_idx": 4
+              },
+              "median": {
+                "audio": "assets/audio/test_04/target_03/random_median.wav",
+                "best_fitness": 1.924304485321045,
+                "method": "random",
+                "normalized_peak": 0.800000011920929,
+                "raw_peak": 0.0205078125,
+                "rep_idx": 3,
+                "run_id": "main__random__test04__target03__rep3",
+                "spectrogram": "assets/audio/test_04/target_03/random_median.png",
+                "target_idx": 3,
+                "test_idx": 4
+              }
+            }
+          },
+          "target_audio": "assets/audio/test_04/target_03/target.wav",
+          "target_idx": 3,
+          "target_raw_peak": 0.392578125,
+          "target_spectrogram": "assets/audio/test_04/target_03/target.png",
+          "test_idx": 4
+        },
+        {
+          "methods": {
+            "cma": {
+              "best": {
+                "audio": "assets/audio/test_04/target_04/cma_best.wav",
+                "best_fitness": 0.914691150188446,
+                "method": "cma",
+                "normalized_peak": 0.800000011920929,
+                "raw_peak": 0.193359375,
+                "rep_idx": 3,
+                "run_id": "main__cma__test04__target04__rep3",
+                "spectrogram": "assets/audio/test_04/target_04/cma_best.png",
+                "target_idx": 4,
+                "test_idx": 4
+              },
+              "median": {
+                "audio": "assets/audio/test_04/target_04/cma_median.wav",
+                "best_fitness": 1.051352858543396,
+                "method": "cma",
+                "normalized_peak": 0.800000011920929,
+                "raw_peak": 0.162353515625,
+                "rep_idx": 1,
+                "run_id": "main__cma__test04__target04__rep1",
+                "spectrogram": "assets/audio/test_04/target_04/cma_median.png",
+                "target_idx": 4,
+                "test_idx": 4
+              }
+            },
+            "ga": {
+              "best": {
+                "audio": "assets/audio/test_04/target_04/ga_best.wav",
+                "best_fitness": 0.8797502517700195,
+                "method": "ga",
+                "normalized_peak": 0.800000011920929,
+                "raw_peak": 0.252685546875,
+                "rep_idx": 2,
+                "run_id": "main__ga__test04__target04__rep2",
+                "spectrogram": "assets/audio/test_04/target_04/ga_best.png",
+                "target_idx": 4,
+                "test_idx": 4
+              },
+              "median": {
+                "audio": "assets/audio/test_04/target_04/ga_median.wav",
+                "best_fitness": 0.9144191145896912,
+                "method": "ga",
+                "normalized_peak": 0.800000011920929,
+                "raw_peak": 0.222900390625,
+                "rep_idx": 3,
+                "run_id": "main__ga__test04__target04__rep3",
+                "spectrogram": "assets/audio/test_04/target_04/ga_median.png",
+                "target_idx": 4,
+                "test_idx": 4
+              }
+            },
+            "random": {
+              "best": {
+                "audio": "assets/audio/test_04/target_04/random_best.wav",
+                "best_fitness": 1.6655635833740234,
+                "method": "random",
+                "normalized_peak": 0.7999999523162842,
+                "raw_peak": 0.165283203125,
+                "rep_idx": 0,
+                "run_id": "main__random__test04__target04__rep0",
+                "spectrogram": "assets/audio/test_04/target_04/random_best.png",
+                "target_idx": 4,
+                "test_idx": 4
+              },
+              "median": {
+                "audio": "assets/audio/test_04/target_04/random_median.wav",
+                "best_fitness": 1.7519944906234741,
+                "method": "random",
+                "normalized_peak": 0.7999999523162842,
+                "raw_peak": 0.233154296875,
+                "rep_idx": 4,
+                "run_id": "main__random__test04__target04__rep4",
+                "spectrogram": "assets/audio/test_04/target_04/random_median.png",
+                "target_idx": 4,
+                "test_idx": 4
+              }
+            }
+          },
+          "target_audio": "assets/audio/test_04/target_04/target.wav",
+          "target_idx": 4,
+          "target_raw_peak": 0.4443359375,
+          "target_spectrogram": "assets/audio/test_04/target_04/target.png",
+          "test_idx": 4
+        },
+        {
+          "methods": {
+            "cma": {
+              "best": {
+                "audio": "assets/audio/test_04/target_05/cma_best.wav",
+                "best_fitness": 1.2946993112564087,
+                "method": "cma",
+                "normalized_peak": 0.800000011920929,
+                "raw_peak": 0.458251953125,
+                "rep_idx": 0,
+                "run_id": "main__cma__test04__target05__rep0",
+                "spectrogram": "assets/audio/test_04/target_05/cma_best.png",
+                "target_idx": 5,
+                "test_idx": 4
+              },
+              "median": {
+                "audio": "assets/audio/test_04/target_05/cma_median.wav",
+                "best_fitness": 1.4888333082199097,
+                "method": "cma",
+                "normalized_peak": 0.7999999523162842,
+                "raw_peak": 0.59423828125,
+                "rep_idx": 2,
+                "run_id": "main__cma__test04__target05__rep2",
+                "spectrogram": "assets/audio/test_04/target_05/cma_median.png",
+                "target_idx": 5,
+                "test_idx": 4
+              }
+            },
+            "ga": {
+              "best": {
+                "audio": "assets/audio/test_04/target_05/ga_best.wav",
+                "best_fitness": 0.8738951086997986,
+                "method": "ga",
+                "normalized_peak": 0.800000011920929,
+                "raw_peak": 0.49951171875,
+                "rep_idx": 3,
+                "run_id": "main__ga__test04__target05__rep3",
+                "spectrogram": "assets/audio/test_04/target_05/ga_best.png",
+                "target_idx": 5,
+                "test_idx": 4
+              },
+              "median": {
+                "audio": "assets/audio/test_04/target_05/ga_median.wav",
+                "best_fitness": 1.0160921812057495,
+                "method": "ga",
+                "normalized_peak": 0.7999999523162842,
+                "raw_peak": 0.547119140625,
+                "rep_idx": 2,
+                "run_id": "main__ga__test04__target05__rep2",
+                "spectrogram": "assets/audio/test_04/target_05/ga_median.png",
+                "target_idx": 5,
+                "test_idx": 4
+              }
+            },
+            "random": {
+              "best": {
+                "audio": "assets/audio/test_04/target_05/random_best.wav",
+                "best_fitness": 2.106919050216675,
+                "method": "random",
+                "normalized_peak": 0.800000011920929,
+                "raw_peak": 0.17724609375,
+                "rep_idx": 3,
+                "run_id": "main__random__test04__target05__rep3",
+                "spectrogram": "assets/audio/test_04/target_05/random_best.png",
+                "target_idx": 5,
+                "test_idx": 4
+              },
+              "median": {
+                "audio": "assets/audio/test_04/target_05/random_median.wav",
+                "best_fitness": 2.1740386486053467,
+                "method": "random",
+                "normalized_peak": 0.7999999523162842,
+                "raw_peak": 0.094482421875,
+                "rep_idx": 2,
+                "run_id": "main__random__test04__target05__rep2",
+                "spectrogram": "assets/audio/test_04/target_05/random_median.png",
+                "target_idx": 5,
+                "test_idx": 4
+              }
+            }
+          },
+          "target_audio": "assets/audio/test_04/target_05/target.wav",
+          "target_idx": 5,
+          "target_raw_peak": 0.669677734375,
+          "target_spectrogram": "assets/audio/test_04/target_05/target.png",
+          "test_idx": 4
+        },
+        {
+          "methods": {
+            "cma": {
+              "best": {
+                "audio": "assets/audio/test_04/target_06/cma_best.wav",
+                "best_fitness": 1.5394874811172485,
+                "method": "cma",
+                "normalized_peak": 0.7999999523162842,
+                "raw_peak": 0.42041015625,
+                "rep_idx": 0,
+                "run_id": "main__cma__test04__target06__rep0",
+                "spectrogram": "assets/audio/test_04/target_06/cma_best.png",
+                "target_idx": 6,
+                "test_idx": 4
+              },
+              "median": {
+                "audio": "assets/audio/test_04/target_06/cma_median.wav",
+                "best_fitness": 1.6574230194091797,
+                "method": "cma",
+                "normalized_peak": 0.800000011920929,
+                "raw_peak": 0.185791015625,
+                "rep_idx": 4,
+                "run_id": "main__cma__test04__target06__rep4",
+                "spectrogram": "assets/audio/test_04/target_06/cma_median.png",
+                "target_idx": 6,
+                "test_idx": 4
+              }
+            },
+            "ga": {
+              "best": {
+                "audio": "assets/audio/test_04/target_06/ga_best.wav",
+                "best_fitness": 1.3212890625,
+                "method": "ga",
+                "normalized_peak": 0.7999999523162842,
+                "raw_peak": 0.54833984375,
+                "rep_idx": 4,
+                "run_id": "main__ga__test04__target06__rep4",
+                "spectrogram": "assets/audio/test_04/target_06/ga_best.png",
+                "target_idx": 6,
+                "test_idx": 4
+              },
+              "median": {
+                "audio": "assets/audio/test_04/target_06/ga_median.wav",
+                "best_fitness": 1.4045802354812622,
+                "method": "ga",
+                "normalized_peak": 0.800000011920929,
+                "raw_peak": 0.103515625,
+                "rep_idx": 1,
+                "run_id": "main__ga__test04__target06__rep1",
+                "spectrogram": "assets/audio/test_04/target_06/ga_median.png",
+                "target_idx": 6,
+                "test_idx": 4
+              }
+            },
+            "random": {
+              "best": {
+                "audio": "assets/audio/test_04/target_06/random_best.wav",
+                "best_fitness": 2.1774864196777344,
+                "method": "random",
+                "normalized_peak": 0.800000011920929,
+                "raw_peak": 0.116943359375,
+                "rep_idx": 3,
+                "run_id": "main__random__test04__target06__rep3",
+                "spectrogram": "assets/audio/test_04/target_06/random_best.png",
+                "target_idx": 6,
+                "test_idx": 4
+              },
+              "median": {
+                "audio": "assets/audio/test_04/target_06/random_median.wav",
+                "best_fitness": 2.349653482437134,
+                "method": "random",
+                "normalized_peak": 0.800000011920929,
+                "raw_peak": 0.0302734375,
+                "rep_idx": 0,
+                "run_id": "main__random__test04__target06__rep0",
+                "spectrogram": "assets/audio/test_04/target_06/random_median.png",
+                "target_idx": 6,
+                "test_idx": 4
+              }
+            }
+          },
+          "target_audio": "assets/audio/test_04/target_06/target.wav",
+          "target_idx": 6,
+          "target_raw_peak": 0.74560546875,
+          "target_spectrogram": "assets/audio/test_04/target_06/target.png",
+          "test_idx": 4
+        },
+        {
+          "methods": {
+            "cma": {
+              "best": {
+                "audio": "assets/audio/test_04/target_07/cma_best.wav",
+                "best_fitness": 0.9242941737174988,
+                "method": "cma",
+                "normalized_peak": 0.800000011920929,
+                "raw_peak": 0.361328125,
+                "rep_idx": 3,
+                "run_id": "main__cma__test04__target07__rep3",
+                "spectrogram": "assets/audio/test_04/target_07/cma_best.png",
+                "target_idx": 7,
+                "test_idx": 4
+              },
+              "median": {
+                "audio": "assets/audio/test_04/target_07/cma_median.wav",
+                "best_fitness": 1.400673508644104,
+                "method": "cma",
+                "normalized_peak": 0.7999999523162842,
+                "raw_peak": 0.273193359375,
+                "rep_idx": 2,
+                "run_id": "main__cma__test04__target07__rep2",
+                "spectrogram": "assets/audio/test_04/target_07/cma_median.png",
+                "target_idx": 7,
+                "test_idx": 4
+              }
+            },
+            "ga": {
+              "best": {
+                "audio": "assets/audio/test_04/target_07/ga_best.wav",
+                "best_fitness": 0.9334154725074768,
+                "method": "ga",
+                "normalized_peak": 0.800000011920929,
+                "raw_peak": 0.458251953125,
+                "rep_idx": 3,
+                "run_id": "main__ga__test04__target07__rep3",
+                "spectrogram": "assets/audio/test_04/target_07/ga_best.png",
+                "target_idx": 7,
+                "test_idx": 4
+              },
+              "median": {
+                "audio": "assets/audio/test_04/target_07/ga_median.wav",
+                "best_fitness": 1.1246095895767212,
+                "method": "ga",
+                "normalized_peak": 0.7999999523162842,
+                "raw_peak": 0.250244140625,
+                "rep_idx": 1,
+                "run_id": "main__ga__test04__target07__rep1",
+                "spectrogram": "assets/audio/test_04/target_07/ga_median.png",
+                "target_idx": 7,
+                "test_idx": 4
+              }
+            },
+            "random": {
+              "best": {
+                "audio": "assets/audio/test_04/target_07/random_best.wav",
+                "best_fitness": 1.9509034156799316,
+                "method": "random",
+                "normalized_peak": 0.800000011920929,
+                "raw_peak": 0.251220703125,
+                "rep_idx": 0,
+                "run_id": "main__random__test04__target07__rep0",
+                "spectrogram": "assets/audio/test_04/target_07/random_best.png",
+                "target_idx": 7,
+                "test_idx": 4
+              },
+              "median": {
+                "audio": "assets/audio/test_04/target_07/random_median.wav",
+                "best_fitness": 2.04768967628479,
+                "method": "random",
+                "normalized_peak": 0.800000011920929,
+                "raw_peak": 0.12939453125,
+                "rep_idx": 1,
+                "run_id": "main__random__test04__target07__rep1",
+                "spectrogram": "assets/audio/test_04/target_07/random_median.png",
+                "target_idx": 7,
+                "test_idx": 4
+              }
+            }
+          },
+          "target_audio": "assets/audio/test_04/target_07/target.wav",
+          "target_idx": 7,
+          "target_raw_peak": 0.597900390625,
+          "target_spectrogram": "assets/audio/test_04/target_07/target.png",
+          "test_idx": 4
+        }
+      ],
+      "test_idx": 4
+    }
+  ],
+  "default_mode": "median",
+  "n_runs": 240,
+  "n_targets": 16,
+  "paper_pdf": "paper.pdf",
+  "protocol_digest": "80168b6022876851c6862bb7751f86811db301af556339248a7e6db5fa66d0b3",
+  "render_spec": {
+    "midi_note": 60,
+    "note_duration": 1.5,
+    "render_duration": 2.0,
+    "sample_rate": 44100,
+    "velocity": 100
+  },
+  "schema_version": 1,
+  "selection": {
+    "best": "lowest final best_fitness among the 5 seeds; ties favor the lower rep index",
+    "median": "third-ranked final best_fitness among the 5 seeds (upper-middle for even counts); ties favor the lower rep index"
+  },
+  "spectrogram": {
+    "db_ceil": 0.0,
+    "db_floor": -80.0,
+    "fft_size": 2048,
+    "hop_size": 512,
+    "source": "peak-normalized audition audio",
+    "y_max_hz": 16000.0,
+    "y_min_hz": 60.0
+  },
+  "summary": {
+    "2": {
+      "cma": 1.0229264140129088,
+      "ga": 0.7637037746608257,
+      "random": 1.8849837183952332
+    },
+    "4": {
+      "cma": 1.2857382223010063,
+      "ga": 1.0891109570860862,
+      "random": 1.962712600827217
+    }
+  },
+  "target_suite_digest": "ee6aaecf6b5854883d22bf5592eebefc00ebeb1939f93b5d8a7b974fd59bdf9e",
+  "target_suite_dir": "results/targets_main_uniform_seed104"
+}

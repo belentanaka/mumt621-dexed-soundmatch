@@ -1,0 +1,1255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dexed FM sound matching — audio examples</title>
+  <meta name="description" content="Audio and spectrogram examples from a sound-matching comparison of GA, CMA-ES, and random search on the Dexed FM synthesizer.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-mode="median">
+  <header class="hero">
+    <div class="hero-inner">
+      <p class="eyebrow">MUMT 621 · Audio examples</p>
+      <h1>Evolutionary Methods for Sound Matching of Dexed FM Synthesizer Patches</h1>
+      <p class="subtitle">Belen Tanaka · McGill University</p>
+      <p class="lede">Listen to synthetic Dexed targets alongside the presets found by a genetic algorithm (GA), CMA-ES, and a budget-matched uniform random search (RS). Each method received 40,000 evaluations per run across 5 seeds.</p>
+      <nav class="hero-links" aria-label="Project links">
+        <a href="paper.pdf">Report PDF</a>
+        <a href="https://github.com/belentanaka/mumt621-dexed-soundmatch">Source code</a>
+        <a href="#t2">Jump to T1</a>
+        <a href="#t4">Jump to T2</a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <div class="toolbar-inner">
+      <div class="toggle-block">
+        <span class="toggle-label" id="mode-label">Representative run</span>
+        <div class="mode-toggle" role="group" aria-labelledby="mode-label">
+          <button type="button" class="mode-button active" data-mode="median" aria-pressed="true">Median of 5 seeds</button>
+          <button type="button" class="mode-button" data-mode="best" aria-pressed="false">Best of 5 seeds</button>
+        </div>
+      </div>
+      <p class="mode-note" aria-live="polite">
+        <span data-for="median">Median of 5 seeds: the third-ranked run by final MRSTFT distance among the five seeds.</span>
+        <span data-for="best">Best of 5 seeds: the lowest-distance run among the five seeds.</span>
+      </p>
+    </div>
+  </div>
+
+  <main>
+    <p class="page-note">Audio and spectrograms are peak-normalized to 0.8 for comfortable listening and visualization; the MRSTFT values shown are computed on the raw experiment renders (lower is better). Random search is available in the collapsed baseline row under each target. Spectrograms use a fixed 60 Hz–16 kHz log frequency axis and a shared 0 to −80 dB scale.</p>
+    
+    <section class="condition-section" id="t2">
+      <div class="section-head">
+        <div>
+          <span class="condition-chip">T1</span>
+          <h2>T1: one FM pair</h2>
+          <p class="section-detail">Test 2 · ops 2 → 1 · 24 genes · 8 targets</p>
+        </div>
+        <div class="stat-row" aria-label="Mean MRSTFT across 40 runs">
+          <span class="stat-label">Mean MRSTFT (40 runs, lower is better)</span>
+          <div class="stats"><div class="stat"><span class="badge ga">GA</span><strong>0.764</strong></div><div class="stat"><span class="badge cma">CMA-ES</span><strong>1.023</strong></div><div class="stat"><span class="badge random">Random search</span><strong>1.885</strong></div></div>
+        </div>
+      </div>
+      <div class="card-stack">
+        
+      <article class="target-card" id="test-2-target-00">
+        <div class="card-header">
+          <h3>Target 00</h3>
+          <span class="card-id">test 2 · target 0</span>
+        </div>
+        <div class="compare-grid">
+          
+      <div class="method-column target-column">
+        <div class="column-heading">
+          <span class="badge target">Target</span>
+        </div>
+        <div class="clip-meta">Reference target audio</div>
+        <audio controls preload="none" src="assets/audio/test_02/target_00/target.wav"></audio>
+        <img class="spectrogram" src="assets/audio/test_02/target_00/target.png" alt="Spectrogram of target 0" loading="lazy">
+      </div>
+          
+      <div class="method-column method-ga">
+        <div class="column-heading">
+          <span class="badge ga">GA</span>
+        </div>
+        
+        <div class="variant" data-variant="median">
+          <div class="clip-meta" title="main__ga__test02__target00__rep0">Median of 5 seeds · rep 0 · MRSTFT 0.753</div>
+          <audio controls preload="none" src="assets/audio/test_02/target_00/ga_median.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_02/target_00/ga_median.png" alt="Spectrogram of GA median run for target 0" loading="lazy">
+        </div>
+        <div class="variant" data-variant="best">
+          <div class="clip-meta" title="main__ga__test02__target00__rep3">Best of 5 seeds · rep 3 · MRSTFT 0.335</div>
+          <audio controls preload="none" src="assets/audio/test_02/target_00/ga_best.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_02/target_00/ga_best.png" alt="Spectrogram of GA best run for target 0" loading="lazy">
+        </div>
+      </div>
+          
+      <div class="method-column method-cma">
+        <div class="column-heading">
+          <span class="badge cma">CMA-ES</span>
+        </div>
+        
+        <div class="variant" data-variant="median">
+          <div class="clip-meta" title="main__cma__test02__target00__rep1">Median of 5 seeds · rep 1 · MRSTFT 1.033</div>
+          <audio controls preload="none" src="assets/audio/test_02/target_00/cma_median.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_02/target_00/cma_median.png" alt="Spectrogram of CMA-ES median run for target 0" loading="lazy">
+        </div>
+        <div class="variant" data-variant="best">
+          <div class="clip-meta" title="main__cma__test02__target00__rep3">Best of 5 seeds · rep 3 · MRSTFT 0.374</div>
+          <audio controls preload="none" src="assets/audio/test_02/target_00/cma_best.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_02/target_00/cma_best.png" alt="Spectrogram of CMA-ES best run for target 0" loading="lazy">
+        </div>
+      </div>
+        </div>
+        <details class="random-details">
+          <summary>Random search (RS) baseline</summary>
+          <div class="compare-grid random-grid">
+            
+      <div class="method-column method-random">
+        <div class="column-heading">
+          <span class="badge random">Random search</span>
+        </div>
+        
+        <div class="variant" data-variant="median">
+          <div class="clip-meta" title="main__random__test02__target00__rep2">Median of 5 seeds · rep 2 · MRSTFT 1.692</div>
+          <audio controls preload="none" src="assets/audio/test_02/target_00/random_median.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_02/target_00/random_median.png" alt="Spectrogram of Random search median run for target 0" loading="lazy">
+        </div>
+        <div class="variant" data-variant="best">
+          <div class="clip-meta" title="main__random__test02__target00__rep1">Best of 5 seeds · rep 1 · MRSTFT 1.584</div>
+          <audio controls preload="none" src="assets/audio/test_02/target_00/random_best.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_02/target_00/random_best.png" alt="Spectrogram of Random search best run for target 0" loading="lazy">
+        </div>
+      </div>
+          </div>
+        </details>
+      </article>
+      <article class="target-card" id="test-2-target-01">
+        <div class="card-header">
+          <h3>Target 01</h3>
+          <span class="card-id">test 2 · target 1</span>
+        </div>
+        <div class="compare-grid">
+          
+      <div class="method-column target-column">
+        <div class="column-heading">
+          <span class="badge target">Target</span>
+        </div>
+        <div class="clip-meta">Reference target audio</div>
+        <audio controls preload="none" src="assets/audio/test_02/target_01/target.wav"></audio>
+        <img class="spectrogram" src="assets/audio/test_02/target_01/target.png" alt="Spectrogram of target 1" loading="lazy">
+      </div>
+          
+      <div class="method-column method-ga">
+        <div class="column-heading">
+          <span class="badge ga">GA</span>
+        </div>
+        
+        <div class="variant" data-variant="median">
+          <div class="clip-meta" title="main__ga__test02__target01__rep4">Median of 5 seeds · rep 4 · MRSTFT 0.812</div>
+          <audio controls preload="none" src="assets/audio/test_02/target_01/ga_median.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_02/target_01/ga_median.png" alt="Spectrogram of GA median run for target 1" loading="lazy">
+        </div>
+        <div class="variant" data-variant="best">
+          <div class="clip-meta" title="main__ga__test02__target01__rep0">Best of 5 seeds · rep 0 · MRSTFT 0.472</div>
+          <audio controls preload="none" src="assets/audio/test_02/target_01/ga_best.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_02/target_01/ga_best.png" alt="Spectrogram of GA best run for target 1" loading="lazy">
+        </div>
+      </div>
+          
+      <div class="method-column method-cma">
+        <div class="column-heading">
+          <span class="badge cma">CMA-ES</span>
+        </div>
+        
+        <div class="variant" data-variant="median">
+          <div class="clip-meta" title="main__cma__test02__target01__rep4">Median of 5 seeds · rep 4 · MRSTFT 1.412</div>
+          <audio controls preload="none" src="assets/audio/test_02/target_01/cma_median.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_02/target_01/cma_median.png" alt="Spectrogram of CMA-ES median run for target 1" loading="lazy">
+        </div>
+        <div class="variant" data-variant="best">
+          <div class="clip-meta" title="main__cma__test02__target01__rep3">Best of 5 seeds · rep 3 · MRSTFT 1.222</div>
+          <audio controls preload="none" src="assets/audio/test_02/target_01/cma_best.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_02/target_01/cma_best.png" alt="Spectrogram of CMA-ES best run for target 1" loading="lazy">
+        </div>
+      </div>
+        </div>
+        <details class="random-details">
+          <summary>Random search (RS) baseline</summary>
+          <div class="compare-grid random-grid">
+            
+      <div class="method-column method-random">
+        <div class="column-heading">
+          <span class="badge random">Random search</span>
+        </div>
+        
+        <div class="variant" data-variant="median">
+          <div class="clip-meta" title="main__random__test02__target01__rep2">Median of 5 seeds · rep 2 · MRSTFT 2.489</div>
+          <audio controls preload="none" src="assets/audio/test_02/target_01/random_median.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_02/target_01/random_median.png" alt="Spectrogram of Random search median run for target 1" loading="lazy">
+        </div>
+        <div class="variant" data-variant="best">
+          <div class="clip-meta" title="main__random__test02__target01__rep4">Best of 5 seeds · rep 4 · MRSTFT 2.419</div>
+          <audio controls preload="none" src="assets/audio/test_02/target_01/random_best.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_02/target_01/random_best.png" alt="Spectrogram of Random search best run for target 1" loading="lazy">
+        </div>
+      </div>
+          </div>
+        </details>
+      </article>
+      <article class="target-card" id="test-2-target-02">
+        <div class="card-header">
+          <h3>Target 02</h3>
+          <span class="card-id">test 2 · target 2</span>
+        </div>
+        <div class="compare-grid">
+          
+      <div class="method-column target-column">
+        <div class="column-heading">
+          <span class="badge target">Target</span>
+        </div>
+        <div class="clip-meta">Reference target audio</div>
+        <audio controls preload="none" src="assets/audio/test_02/target_02/target.wav"></audio>
+        <img class="spectrogram" src="assets/audio/test_02/target_02/target.png" alt="Spectrogram of target 2" loading="lazy">
+      </div>
+          
+      <div class="method-column method-ga">
+        <div class="column-heading">
+          <span class="badge ga">GA</span>
+        </div>
+        
+        <div class="variant" data-variant="median">
+          <div class="clip-meta" title="main__ga__test02__target02__rep0">Median of 5 seeds · rep 0 · MRSTFT 0.811</div>
+          <audio controls preload="none" src="assets/audio/test_02/target_02/ga_median.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_02/target_02/ga_median.png" alt="Spectrogram of GA median run for target 2" loading="lazy">
+        </div>
+        <div class="variant" data-variant="best">
+          <div class="clip-meta" title="main__ga__test02__target02__rep4">Best of 5 seeds · rep 4 · MRSTFT 0.608</div>
+          <audio controls preload="none" src="assets/audio/test_02/target_02/ga_best.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_02/target_02/ga_best.png" alt="Spectrogram of GA best run for target 2" loading="lazy">
+        </div>
+      </div>
+          
+      <div class="method-column method-cma">
+        <div class="column-heading">
+          <span class="badge cma">CMA-ES</span>
+        </div>
+        
+        <div class="variant" data-variant="median">
+          <div class="clip-meta" title="main__cma__test02__target02__rep1">Median of 5 seeds · rep 1 · MRSTFT 1.088</div>
+          <audio controls preload="none" src="assets/audio/test_02/target_02/cma_median.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_02/target_02/cma_median.png" alt="Spectrogram of CMA-ES median run for target 2" loading="lazy">
+        </div>
+        <div class="variant" data-variant="best">
+          <div class="clip-meta" title="main__cma__test02__target02__rep0">Best of 5 seeds · rep 0 · MRSTFT 0.831</div>
+          <audio controls preload="none" src="assets/audio/test_02/target_02/cma_best.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_02/target_02/cma_best.png" alt="Spectrogram of CMA-ES best run for target 2" loading="lazy">
+        </div>
+      </div>
+        </div>
+        <details class="random-details">
+          <summary>Random search (RS) baseline</summary>
+          <div class="compare-grid random-grid">
+            
+      <div class="method-column method-random">
+        <div class="column-heading">
+          <span class="badge random">Random search</span>
+        </div>
+        
+        <div class="variant" data-variant="median">
+          <div class="clip-meta" title="main__random__test02__target02__rep3">Median of 5 seeds · rep 3 · MRSTFT 1.802</div>
+          <audio controls preload="none" src="assets/audio/test_02/target_02/random_median.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_02/target_02/random_median.png" alt="Spectrogram of Random search median run for target 2" loading="lazy">
+        </div>
+        <div class="variant" data-variant="best">
+          <div class="clip-meta" title="main__random__test02__target02__rep0">Best of 5 seeds · rep 0 · MRSTFT 1.665</div>
+          <audio controls preload="none" src="assets/audio/test_02/target_02/random_best.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_02/target_02/random_best.png" alt="Spectrogram of Random search best run for target 2" loading="lazy">
+        </div>
+      </div>
+          </div>
+        </details>
+      </article>
+      <article class="target-card" id="test-2-target-03">
+        <div class="card-header">
+          <h3>Target 03</h3>
+          <span class="card-id">test 2 · target 3</span>
+        </div>
+        <div class="compare-grid">
+          
+      <div class="method-column target-column">
+        <div class="column-heading">
+          <span class="badge target">Target</span>
+        </div>
+        <div class="clip-meta">Reference target audio</div>
+        <audio controls preload="none" src="assets/audio/test_02/target_03/target.wav"></audio>
+        <img class="spectrogram" src="assets/audio/test_02/target_03/target.png" alt="Spectrogram of target 3" loading="lazy">
+      </div>
+          
+      <div class="method-column method-ga">
+        <div class="column-heading">
+          <span class="badge ga">GA</span>
+        </div>
+        
+        <div class="variant" data-variant="median">
+          <div class="clip-meta" title="main__ga__test02__target03__rep3">Median of 5 seeds · rep 3 · MRSTFT 0.846</div>
+          <audio controls preload="none" src="assets/audio/test_02/target_03/ga_median.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_02/target_03/ga_median.png" alt="Spectrogram of GA median run for target 3" loading="lazy">
+        </div>
+        <div class="variant" data-variant="best">
+          <div class="clip-meta" title="main__ga__test02__target03__rep0">Best of 5 seeds · rep 0 · MRSTFT 0.321</div>
+          <audio controls preload="none" src="assets/audio/test_02/target_03/ga_best.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_02/target_03/ga_best.png" alt="Spectrogram of GA best run for target 3" loading="lazy">
+        </div>
+      </div>
+          
+      <div class="method-column method-cma">
+        <div class="column-heading">
+          <span class="badge cma">CMA-ES</span>
+        </div>
+        
+        <div class="variant" data-variant="median">
+          <div class="clip-meta" title="main__cma__test02__target03__rep4">Median of 5 seeds · rep 4 · MRSTFT 0.930</div>
+          <audio controls preload="none" src="assets/audio/test_02/target_03/cma_median.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_02/target_03/cma_median.png" alt="Spectrogram of CMA-ES median run for target 3" loading="lazy">
+        </div>
+        <div class="variant" data-variant="best">
+          <div class="clip-meta" title="main__cma__test02__target03__rep0">Best of 5 seeds · rep 0 · MRSTFT 0.776</div>
+          <audio controls preload="none" src="assets/audio/test_02/target_03/cma_best.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_02/target_03/cma_best.png" alt="Spectrogram of CMA-ES best run for target 3" loading="lazy">
+        </div>
+      </div>
+        </div>
+        <details class="random-details">
+          <summary>Random search (RS) baseline</summary>
+          <div class="compare-grid random-grid">
+            
+      <div class="method-column method-random">
+        <div class="column-heading">
+          <span class="badge random">Random search</span>
+        </div>
+        
+        <div class="variant" data-variant="median">
+          <div class="clip-meta" title="main__random__test02__target03__rep4">Median of 5 seeds · rep 4 · MRSTFT 1.648</div>
+          <audio controls preload="none" src="assets/audio/test_02/target_03/random_median.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_02/target_03/random_median.png" alt="Spectrogram of Random search median run for target 3" loading="lazy">
+        </div>
+        <div class="variant" data-variant="best">
+          <div class="clip-meta" title="main__random__test02__target03__rep0">Best of 5 seeds · rep 0 · MRSTFT 1.571</div>
+          <audio controls preload="none" src="assets/audio/test_02/target_03/random_best.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_02/target_03/random_best.png" alt="Spectrogram of Random search best run for target 3" loading="lazy">
+        </div>
+      </div>
+          </div>
+        </details>
+      </article>
+      <article class="target-card" id="test-2-target-04">
+        <div class="card-header">
+          <h3>Target 04</h3>
+          <span class="card-id">test 2 · target 4</span>
+        </div>
+        <div class="compare-grid">
+          
+      <div class="method-column target-column">
+        <div class="column-heading">
+          <span class="badge target">Target</span>
+        </div>
+        <div class="clip-meta">Reference target audio</div>
+        <audio controls preload="none" src="assets/audio/test_02/target_04/target.wav"></audio>
+        <img class="spectrogram" src="assets/audio/test_02/target_04/target.png" alt="Spectrogram of target 4" loading="lazy">
+      </div>
+          
+      <div class="method-column method-ga">
+        <div class="column-heading">
+          <span class="badge ga">GA</span>
+        </div>
+        
+        <div class="variant" data-variant="median">
+          <div class="clip-meta" title="main__ga__test02__target04__rep4">Median of 5 seeds · rep 4 · MRSTFT 0.751</div>
+          <audio controls preload="none" src="assets/audio/test_02/target_04/ga_median.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_02/target_04/ga_median.png" alt="Spectrogram of GA median run for target 4" loading="lazy">
+        </div>
+        <div class="variant" data-variant="best">
+          <div class="clip-meta" title="main__ga__test02__target04__rep0">Best of 5 seeds · rep 0 · MRSTFT 0.474</div>
+          <audio controls preload="none" src="assets/audio/test_02/target_04/ga_best.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_02/target_04/ga_best.png" alt="Spectrogram of GA best run for target 4" loading="lazy">
+        </div>
+      </div>
+          
+      <div class="method-column method-cma">
+        <div class="column-heading">
+          <span class="badge cma">CMA-ES</span>
+        </div>
+        
+        <div class="variant" data-variant="median">
+          <div class="clip-meta" title="main__cma__test02__target04__rep2">Median of 5 seeds · rep 2 · MRSTFT 1.348</div>
+          <audio controls preload="none" src="assets/audio/test_02/target_04/cma_median.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_02/target_04/cma_median.png" alt="Spectrogram of CMA-ES median run for target 4" loading="lazy">
+        </div>
+        <div class="variant" data-variant="best">
+          <div class="clip-meta" title="main__cma__test02__target04__rep0">Best of 5 seeds · rep 0 · MRSTFT 1.029</div>
+          <audio controls preload="none" src="assets/audio/test_02/target_04/cma_best.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_02/target_04/cma_best.png" alt="Spectrogram of CMA-ES best run for target 4" loading="lazy">
+        </div>
+      </div>
+        </div>
+        <details class="random-details">
+          <summary>Random search (RS) baseline</summary>
+          <div class="compare-grid random-grid">
+            
+      <div class="method-column method-random">
+        <div class="column-heading">
+          <span class="badge random">Random search</span>
+        </div>
+        
+        <div class="variant" data-variant="median">
+          <div class="clip-meta" title="main__random__test02__target04__rep1">Median of 5 seeds · rep 1 · MRSTFT 1.740</div>
+          <audio controls preload="none" src="assets/audio/test_02/target_04/random_median.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_02/target_04/random_median.png" alt="Spectrogram of Random search median run for target 4" loading="lazy">
+        </div>
+        <div class="variant" data-variant="best">
+          <div class="clip-meta" title="main__random__test02__target04__rep2">Best of 5 seeds · rep 2 · MRSTFT 1.723</div>
+          <audio controls preload="none" src="assets/audio/test_02/target_04/random_best.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_02/target_04/random_best.png" alt="Spectrogram of Random search best run for target 4" loading="lazy">
+        </div>
+      </div>
+          </div>
+        </details>
+      </article>
+      <article class="target-card" id="test-2-target-05">
+        <div class="card-header">
+          <h3>Target 05</h3>
+          <span class="card-id">test 2 · target 5</span>
+        </div>
+        <div class="compare-grid">
+          
+      <div class="method-column target-column">
+        <div class="column-heading">
+          <span class="badge target">Target</span>
+        </div>
+        <div class="clip-meta">Reference target audio</div>
+        <audio controls preload="none" src="assets/audio/test_02/target_05/target.wav"></audio>
+        <img class="spectrogram" src="assets/audio/test_02/target_05/target.png" alt="Spectrogram of target 5" loading="lazy">
+      </div>
+          
+      <div class="method-column method-ga">
+        <div class="column-heading">
+          <span class="badge ga">GA</span>
+        </div>
+        
+        <div class="variant" data-variant="median">
+          <div class="clip-meta" title="main__ga__test02__target05__rep1">Median of 5 seeds · rep 1 · MRSTFT 0.800</div>
+          <audio controls preload="none" src="assets/audio/test_02/target_05/ga_median.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_02/target_05/ga_median.png" alt="Spectrogram of GA median run for target 5" loading="lazy">
+        </div>
+        <div class="variant" data-variant="best">
+          <div class="clip-meta" title="main__ga__test02__target05__rep3">Best of 5 seeds · rep 3 · MRSTFT 0.678</div>
+          <audio controls preload="none" src="assets/audio/test_02/target_05/ga_best.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_02/target_05/ga_best.png" alt="Spectrogram of GA best run for target 5" loading="lazy">
+        </div>
+      </div>
+          
+      <div class="method-column method-cma">
+        <div class="column-heading">
+          <span class="badge cma">CMA-ES</span>
+        </div>
+        
+        <div class="variant" data-variant="median">
+          <div class="clip-meta" title="main__cma__test02__target05__rep2">Median of 5 seeds · rep 2 · MRSTFT 0.781</div>
+          <audio controls preload="none" src="assets/audio/test_02/target_05/cma_median.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_02/target_05/cma_median.png" alt="Spectrogram of CMA-ES median run for target 5" loading="lazy">
+        </div>
+        <div class="variant" data-variant="best">
+          <div class="clip-meta" title="main__cma__test02__target05__rep4">Best of 5 seeds · rep 4 · MRSTFT 0.751</div>
+          <audio controls preload="none" src="assets/audio/test_02/target_05/cma_best.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_02/target_05/cma_best.png" alt="Spectrogram of CMA-ES best run for target 5" loading="lazy">
+        </div>
+      </div>
+        </div>
+        <details class="random-details">
+          <summary>Random search (RS) baseline</summary>
+          <div class="compare-grid random-grid">
+            
+      <div class="method-column method-random">
+        <div class="column-heading">
+          <span class="badge random">Random search</span>
+        </div>
+        
+        <div class="variant" data-variant="median">
+          <div class="clip-meta" title="main__random__test02__target05__rep3">Median of 5 seeds · rep 3 · MRSTFT 1.662</div>
+          <audio controls preload="none" src="assets/audio/test_02/target_05/random_median.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_02/target_05/random_median.png" alt="Spectrogram of Random search median run for target 5" loading="lazy">
+        </div>
+        <div class="variant" data-variant="best">
+          <div class="clip-meta" title="main__random__test02__target05__rep0">Best of 5 seeds · rep 0 · MRSTFT 1.640</div>
+          <audio controls preload="none" src="assets/audio/test_02/target_05/random_best.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_02/target_05/random_best.png" alt="Spectrogram of Random search best run for target 5" loading="lazy">
+        </div>
+      </div>
+          </div>
+        </details>
+      </article>
+      <article class="target-card" id="test-2-target-06">
+        <div class="card-header">
+          <h3>Target 06</h3>
+          <span class="card-id">test 2 · target 6</span>
+        </div>
+        <div class="compare-grid">
+          
+      <div class="method-column target-column">
+        <div class="column-heading">
+          <span class="badge target">Target</span>
+        </div>
+        <div class="clip-meta">Reference target audio</div>
+        <audio controls preload="none" src="assets/audio/test_02/target_06/target.wav"></audio>
+        <img class="spectrogram" src="assets/audio/test_02/target_06/target.png" alt="Spectrogram of target 6" loading="lazy">
+      </div>
+          
+      <div class="method-column method-ga">
+        <div class="column-heading">
+          <span class="badge ga">GA</span>
+        </div>
+        
+        <div class="variant" data-variant="median">
+          <div class="clip-meta" title="main__ga__test02__target06__rep2">Median of 5 seeds · rep 2 · MRSTFT 0.648</div>
+          <audio controls preload="none" src="assets/audio/test_02/target_06/ga_median.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_02/target_06/ga_median.png" alt="Spectrogram of GA median run for target 6" loading="lazy">
+        </div>
+        <div class="variant" data-variant="best">
+          <div class="clip-meta" title="main__ga__test02__target06__rep3">Best of 5 seeds · rep 3 · MRSTFT 0.511</div>
+          <audio controls preload="none" src="assets/audio/test_02/target_06/ga_best.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_02/target_06/ga_best.png" alt="Spectrogram of GA best run for target 6" loading="lazy">
+        </div>
+      </div>
+          
+      <div class="method-column method-cma">
+        <div class="column-heading">
+          <span class="badge cma">CMA-ES</span>
+        </div>
+        
+        <div class="variant" data-variant="median">
+          <div class="clip-meta" title="main__cma__test02__target06__rep3">Median of 5 seeds · rep 3 · MRSTFT 0.781</div>
+          <audio controls preload="none" src="assets/audio/test_02/target_06/cma_median.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_02/target_06/cma_median.png" alt="Spectrogram of CMA-ES median run for target 6" loading="lazy">
+        </div>
+        <div class="variant" data-variant="best">
+          <div class="clip-meta" title="main__cma__test02__target06__rep2">Best of 5 seeds · rep 2 · MRSTFT 0.513</div>
+          <audio controls preload="none" src="assets/audio/test_02/target_06/cma_best.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_02/target_06/cma_best.png" alt="Spectrogram of CMA-ES best run for target 6" loading="lazy">
+        </div>
+      </div>
+        </div>
+        <details class="random-details">
+          <summary>Random search (RS) baseline</summary>
+          <div class="compare-grid random-grid">
+            
+      <div class="method-column method-random">
+        <div class="column-heading">
+          <span class="badge random">Random search</span>
+        </div>
+        
+        <div class="variant" data-variant="median">
+          <div class="clip-meta" title="main__random__test02__target06__rep3">Median of 5 seeds · rep 3 · MRSTFT 2.242</div>
+          <audio controls preload="none" src="assets/audio/test_02/target_06/random_median.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_02/target_06/random_median.png" alt="Spectrogram of Random search median run for target 6" loading="lazy">
+        </div>
+        <div class="variant" data-variant="best">
+          <div class="clip-meta" title="main__random__test02__target06__rep4">Best of 5 seeds · rep 4 · MRSTFT 2.167</div>
+          <audio controls preload="none" src="assets/audio/test_02/target_06/random_best.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_02/target_06/random_best.png" alt="Spectrogram of Random search best run for target 6" loading="lazy">
+        </div>
+      </div>
+          </div>
+        </details>
+      </article>
+      <article class="target-card" id="test-2-target-07">
+        <div class="card-header">
+          <h3>Target 07</h3>
+          <span class="card-id">test 2 · target 7</span>
+        </div>
+        <div class="compare-grid">
+          
+      <div class="method-column target-column">
+        <div class="column-heading">
+          <span class="badge target">Target</span>
+        </div>
+        <div class="clip-meta">Reference target audio</div>
+        <audio controls preload="none" src="assets/audio/test_02/target_07/target.wav"></audio>
+        <img class="spectrogram" src="assets/audio/test_02/target_07/target.png" alt="Spectrogram of target 7" loading="lazy">
+      </div>
+          
+      <div class="method-column method-ga">
+        <div class="column-heading">
+          <span class="badge ga">GA</span>
+        </div>
+        
+        <div class="variant" data-variant="median">
+          <div class="clip-meta" title="main__ga__test02__target07__rep2">Median of 5 seeds · rep 2 · MRSTFT 0.685</div>
+          <audio controls preload="none" src="assets/audio/test_02/target_07/ga_median.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_02/target_07/ga_median.png" alt="Spectrogram of GA median run for target 7" loading="lazy">
+        </div>
+        <div class="variant" data-variant="best">
+          <div class="clip-meta" title="main__ga__test02__target07__rep3">Best of 5 seeds · rep 3 · MRSTFT 0.000</div>
+          <audio controls preload="none" src="assets/audio/test_02/target_07/ga_best.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_02/target_07/ga_best.png" alt="Spectrogram of GA best run for target 7" loading="lazy">
+        </div>
+      </div>
+          
+      <div class="method-column method-cma">
+        <div class="column-heading">
+          <span class="badge cma">CMA-ES</span>
+        </div>
+        
+        <div class="variant" data-variant="median">
+          <div class="clip-meta" title="main__cma__test02__target07__rep4">Median of 5 seeds · rep 4 · MRSTFT 0.947</div>
+          <audio controls preload="none" src="assets/audio/test_02/target_07/cma_median.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_02/target_07/cma_median.png" alt="Spectrogram of CMA-ES median run for target 7" loading="lazy">
+        </div>
+        <div class="variant" data-variant="best">
+          <div class="clip-meta" title="main__cma__test02__target07__rep0">Best of 5 seeds · rep 0 · MRSTFT 0.751</div>
+          <audio controls preload="none" src="assets/audio/test_02/target_07/cma_best.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_02/target_07/cma_best.png" alt="Spectrogram of CMA-ES best run for target 7" loading="lazy">
+        </div>
+      </div>
+        </div>
+        <details class="random-details">
+          <summary>Random search (RS) baseline</summary>
+          <div class="compare-grid random-grid">
+            
+      <div class="method-column method-random">
+        <div class="column-heading">
+          <span class="badge random">Random search</span>
+        </div>
+        
+        <div class="variant" data-variant="median">
+          <div class="clip-meta" title="main__random__test02__target07__rep0">Median of 5 seeds · rep 0 · MRSTFT 1.738</div>
+          <audio controls preload="none" src="assets/audio/test_02/target_07/random_median.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_02/target_07/random_median.png" alt="Spectrogram of Random search median run for target 7" loading="lazy">
+        </div>
+        <div class="variant" data-variant="best">
+          <div class="clip-meta" title="main__random__test02__target07__rep1">Best of 5 seeds · rep 1 · MRSTFT 1.679</div>
+          <audio controls preload="none" src="assets/audio/test_02/target_07/random_best.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_02/target_07/random_best.png" alt="Spectrogram of Random search best run for target 7" loading="lazy">
+        </div>
+      </div>
+          </div>
+        </details>
+      </article>
+      </div>
+    </section>
+    <section class="condition-section" id="t4">
+      <div class="section-head">
+        <div>
+          <span class="condition-chip">T2</span>
+          <h2>T2: two FM pairs</h2>
+          <p class="section-detail">Test 4 · ops 2 → 1 and 4 → 3 · 48 genes · 8 targets</p>
+        </div>
+        <div class="stat-row" aria-label="Mean MRSTFT across 40 runs">
+          <span class="stat-label">Mean MRSTFT (40 runs, lower is better)</span>
+          <div class="stats"><div class="stat"><span class="badge ga">GA</span><strong>1.089</strong></div><div class="stat"><span class="badge cma">CMA-ES</span><strong>1.286</strong></div><div class="stat"><span class="badge random">Random search</span><strong>1.963</strong></div></div>
+        </div>
+      </div>
+      <div class="card-stack">
+        
+      <article class="target-card" id="test-4-target-00">
+        <div class="card-header">
+          <h3>Target 00</h3>
+          <span class="card-id">test 4 · target 0</span>
+        </div>
+        <div class="compare-grid">
+          
+      <div class="method-column target-column">
+        <div class="column-heading">
+          <span class="badge target">Target</span>
+        </div>
+        <div class="clip-meta">Reference target audio</div>
+        <audio controls preload="none" src="assets/audio/test_04/target_00/target.wav"></audio>
+        <img class="spectrogram" src="assets/audio/test_04/target_00/target.png" alt="Spectrogram of target 0" loading="lazy">
+      </div>
+          
+      <div class="method-column method-ga">
+        <div class="column-heading">
+          <span class="badge ga">GA</span>
+        </div>
+        
+        <div class="variant" data-variant="median">
+          <div class="clip-meta" title="main__ga__test04__target00__rep1">Median of 5 seeds · rep 1 · MRSTFT 1.330</div>
+          <audio controls preload="none" src="assets/audio/test_04/target_00/ga_median.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_04/target_00/ga_median.png" alt="Spectrogram of GA median run for target 0" loading="lazy">
+        </div>
+        <div class="variant" data-variant="best">
+          <div class="clip-meta" title="main__ga__test04__target00__rep4">Best of 5 seeds · rep 4 · MRSTFT 0.750</div>
+          <audio controls preload="none" src="assets/audio/test_04/target_00/ga_best.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_04/target_00/ga_best.png" alt="Spectrogram of GA best run for target 0" loading="lazy">
+        </div>
+      </div>
+          
+      <div class="method-column method-cma">
+        <div class="column-heading">
+          <span class="badge cma">CMA-ES</span>
+        </div>
+        
+        <div class="variant" data-variant="median">
+          <div class="clip-meta" title="main__cma__test04__target00__rep4">Median of 5 seeds · rep 4 · MRSTFT 1.502</div>
+          <audio controls preload="none" src="assets/audio/test_04/target_00/cma_median.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_04/target_00/cma_median.png" alt="Spectrogram of CMA-ES median run for target 0" loading="lazy">
+        </div>
+        <div class="variant" data-variant="best">
+          <div class="clip-meta" title="main__cma__test04__target00__rep2">Best of 5 seeds · rep 2 · MRSTFT 1.295</div>
+          <audio controls preload="none" src="assets/audio/test_04/target_00/cma_best.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_04/target_00/cma_best.png" alt="Spectrogram of CMA-ES best run for target 0" loading="lazy">
+        </div>
+      </div>
+        </div>
+        <details class="random-details">
+          <summary>Random search (RS) baseline</summary>
+          <div class="compare-grid random-grid">
+            
+      <div class="method-column method-random">
+        <div class="column-heading">
+          <span class="badge random">Random search</span>
+        </div>
+        
+        <div class="variant" data-variant="median">
+          <div class="clip-meta" title="main__random__test04__target00__rep1">Median of 5 seeds · rep 1 · MRSTFT 2.161</div>
+          <audio controls preload="none" src="assets/audio/test_04/target_00/random_median.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_04/target_00/random_median.png" alt="Spectrogram of Random search median run for target 0" loading="lazy">
+        </div>
+        <div class="variant" data-variant="best">
+          <div class="clip-meta" title="main__random__test04__target00__rep2">Best of 5 seeds · rep 2 · MRSTFT 1.933</div>
+          <audio controls preload="none" src="assets/audio/test_04/target_00/random_best.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_04/target_00/random_best.png" alt="Spectrogram of Random search best run for target 0" loading="lazy">
+        </div>
+      </div>
+          </div>
+        </details>
+      </article>
+      <article class="target-card" id="test-4-target-01">
+        <div class="card-header">
+          <h3>Target 01</h3>
+          <span class="card-id">test 4 · target 1</span>
+        </div>
+        <div class="compare-grid">
+          
+      <div class="method-column target-column">
+        <div class="column-heading">
+          <span class="badge target">Target</span>
+        </div>
+        <div class="clip-meta">Reference target audio</div>
+        <audio controls preload="none" src="assets/audio/test_04/target_01/target.wav"></audio>
+        <img class="spectrogram" src="assets/audio/test_04/target_01/target.png" alt="Spectrogram of target 1" loading="lazy">
+      </div>
+          
+      <div class="method-column method-ga">
+        <div class="column-heading">
+          <span class="badge ga">GA</span>
+        </div>
+        
+        <div class="variant" data-variant="median">
+          <div class="clip-meta" title="main__ga__test04__target01__rep3">Median of 5 seeds · rep 3 · MRSTFT 1.089</div>
+          <audio controls preload="none" src="assets/audio/test_04/target_01/ga_median.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_04/target_01/ga_median.png" alt="Spectrogram of GA median run for target 1" loading="lazy">
+        </div>
+        <div class="variant" data-variant="best">
+          <div class="clip-meta" title="main__ga__test04__target01__rep0">Best of 5 seeds · rep 0 · MRSTFT 0.907</div>
+          <audio controls preload="none" src="assets/audio/test_04/target_01/ga_best.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_04/target_01/ga_best.png" alt="Spectrogram of GA best run for target 1" loading="lazy">
+        </div>
+      </div>
+          
+      <div class="method-column method-cma">
+        <div class="column-heading">
+          <span class="badge cma">CMA-ES</span>
+        </div>
+        
+        <div class="variant" data-variant="median">
+          <div class="clip-meta" title="main__cma__test04__target01__rep1">Median of 5 seeds · rep 1 · MRSTFT 1.088</div>
+          <audio controls preload="none" src="assets/audio/test_04/target_01/cma_median.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_04/target_01/cma_median.png" alt="Spectrogram of CMA-ES median run for target 1" loading="lazy">
+        </div>
+        <div class="variant" data-variant="best">
+          <div class="clip-meta" title="main__cma__test04__target01__rep0">Best of 5 seeds · rep 0 · MRSTFT 1.056</div>
+          <audio controls preload="none" src="assets/audio/test_04/target_01/cma_best.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_04/target_01/cma_best.png" alt="Spectrogram of CMA-ES best run for target 1" loading="lazy">
+        </div>
+      </div>
+        </div>
+        <details class="random-details">
+          <summary>Random search (RS) baseline</summary>
+          <div class="compare-grid random-grid">
+            
+      <div class="method-column method-random">
+        <div class="column-heading">
+          <span class="badge random">Random search</span>
+        </div>
+        
+        <div class="variant" data-variant="median">
+          <div class="clip-meta" title="main__random__test04__target01__rep4">Median of 5 seeds · rep 4 · MRSTFT 1.909</div>
+          <audio controls preload="none" src="assets/audio/test_04/target_01/random_median.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_04/target_01/random_median.png" alt="Spectrogram of Random search median run for target 1" loading="lazy">
+        </div>
+        <div class="variant" data-variant="best">
+          <div class="clip-meta" title="main__random__test04__target01__rep3">Best of 5 seeds · rep 3 · MRSTFT 1.815</div>
+          <audio controls preload="none" src="assets/audio/test_04/target_01/random_best.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_04/target_01/random_best.png" alt="Spectrogram of Random search best run for target 1" loading="lazy">
+        </div>
+      </div>
+          </div>
+        </details>
+      </article>
+      <article class="target-card" id="test-4-target-02">
+        <div class="card-header">
+          <h3>Target 02</h3>
+          <span class="card-id">test 4 · target 2</span>
+        </div>
+        <div class="compare-grid">
+          
+      <div class="method-column target-column">
+        <div class="column-heading">
+          <span class="badge target">Target</span>
+        </div>
+        <div class="clip-meta">Reference target audio</div>
+        <audio controls preload="none" src="assets/audio/test_04/target_02/target.wav"></audio>
+        <img class="spectrogram" src="assets/audio/test_04/target_02/target.png" alt="Spectrogram of target 2" loading="lazy">
+      </div>
+          
+      <div class="method-column method-ga">
+        <div class="column-heading">
+          <span class="badge ga">GA</span>
+        </div>
+        
+        <div class="variant" data-variant="median">
+          <div class="clip-meta" title="main__ga__test04__target02__rep1">Median of 5 seeds · rep 1 · MRSTFT 0.922</div>
+          <audio controls preload="none" src="assets/audio/test_04/target_02/ga_median.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_04/target_02/ga_median.png" alt="Spectrogram of GA median run for target 2" loading="lazy">
+        </div>
+        <div class="variant" data-variant="best">
+          <div class="clip-meta" title="main__ga__test04__target02__rep0">Best of 5 seeds · rep 0 · MRSTFT 0.869</div>
+          <audio controls preload="none" src="assets/audio/test_04/target_02/ga_best.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_04/target_02/ga_best.png" alt="Spectrogram of GA best run for target 2" loading="lazy">
+        </div>
+      </div>
+          
+      <div class="method-column method-cma">
+        <div class="column-heading">
+          <span class="badge cma">CMA-ES</span>
+        </div>
+        
+        <div class="variant" data-variant="median">
+          <div class="clip-meta" title="main__cma__test04__target02__rep2">Median of 5 seeds · rep 2 · MRSTFT 0.971</div>
+          <audio controls preload="none" src="assets/audio/test_04/target_02/cma_median.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_04/target_02/cma_median.png" alt="Spectrogram of CMA-ES median run for target 2" loading="lazy">
+        </div>
+        <div class="variant" data-variant="best">
+          <div class="clip-meta" title="main__cma__test04__target02__rep4">Best of 5 seeds · rep 4 · MRSTFT 0.930</div>
+          <audio controls preload="none" src="assets/audio/test_04/target_02/cma_best.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_04/target_02/cma_best.png" alt="Spectrogram of CMA-ES best run for target 2" loading="lazy">
+        </div>
+      </div>
+        </div>
+        <details class="random-details">
+          <summary>Random search (RS) baseline</summary>
+          <div class="compare-grid random-grid">
+            
+      <div class="method-column method-random">
+        <div class="column-heading">
+          <span class="badge random">Random search</span>
+        </div>
+        
+        <div class="variant" data-variant="median">
+          <div class="clip-meta" title="main__random__test04__target02__rep3">Median of 5 seeds · rep 3 · MRSTFT 1.460</div>
+          <audio controls preload="none" src="assets/audio/test_04/target_02/random_median.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_04/target_02/random_median.png" alt="Spectrogram of Random search median run for target 2" loading="lazy">
+        </div>
+        <div class="variant" data-variant="best">
+          <div class="clip-meta" title="main__random__test04__target02__rep2">Best of 5 seeds · rep 2 · MRSTFT 1.252</div>
+          <audio controls preload="none" src="assets/audio/test_04/target_02/random_best.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_04/target_02/random_best.png" alt="Spectrogram of Random search best run for target 2" loading="lazy">
+        </div>
+      </div>
+          </div>
+        </details>
+      </article>
+      <article class="target-card" id="test-4-target-03">
+        <div class="card-header">
+          <h3>Target 03</h3>
+          <span class="card-id">test 4 · target 3</span>
+        </div>
+        <div class="compare-grid">
+          
+      <div class="method-column target-column">
+        <div class="column-heading">
+          <span class="badge target">Target</span>
+        </div>
+        <div class="clip-meta">Reference target audio</div>
+        <audio controls preload="none" src="assets/audio/test_04/target_03/target.wav"></audio>
+        <img class="spectrogram" src="assets/audio/test_04/target_03/target.png" alt="Spectrogram of target 3" loading="lazy">
+      </div>
+          
+      <div class="method-column method-ga">
+        <div class="column-heading">
+          <span class="badge ga">GA</span>
+        </div>
+        
+        <div class="variant" data-variant="median">
+          <div class="clip-meta" title="main__ga__test04__target03__rep3">Median of 5 seeds · rep 3 · MRSTFT 0.985</div>
+          <audio controls preload="none" src="assets/audio/test_04/target_03/ga_median.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_04/target_03/ga_median.png" alt="Spectrogram of GA median run for target 3" loading="lazy">
+        </div>
+        <div class="variant" data-variant="best">
+          <div class="clip-meta" title="main__ga__test04__target03__rep1">Best of 5 seeds · rep 1 · MRSTFT 0.752</div>
+          <audio controls preload="none" src="assets/audio/test_04/target_03/ga_best.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_04/target_03/ga_best.png" alt="Spectrogram of GA best run for target 3" loading="lazy">
+        </div>
+      </div>
+          
+      <div class="method-column method-cma">
+        <div class="column-heading">
+          <span class="badge cma">CMA-ES</span>
+        </div>
+        
+        <div class="variant" data-variant="median">
+          <div class="clip-meta" title="main__cma__test04__target03__rep2">Median of 5 seeds · rep 2 · MRSTFT 1.322</div>
+          <audio controls preload="none" src="assets/audio/test_04/target_03/cma_median.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_04/target_03/cma_median.png" alt="Spectrogram of CMA-ES median run for target 3" loading="lazy">
+        </div>
+        <div class="variant" data-variant="best">
+          <div class="clip-meta" title="main__cma__test04__target03__rep4">Best of 5 seeds · rep 4 · MRSTFT 1.259</div>
+          <audio controls preload="none" src="assets/audio/test_04/target_03/cma_best.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_04/target_03/cma_best.png" alt="Spectrogram of CMA-ES best run for target 3" loading="lazy">
+        </div>
+      </div>
+        </div>
+        <details class="random-details">
+          <summary>Random search (RS) baseline</summary>
+          <div class="compare-grid random-grid">
+            
+      <div class="method-column method-random">
+        <div class="column-heading">
+          <span class="badge random">Random search</span>
+        </div>
+        
+        <div class="variant" data-variant="median">
+          <div class="clip-meta" title="main__random__test04__target03__rep3">Median of 5 seeds · rep 3 · MRSTFT 1.924</div>
+          <audio controls preload="none" src="assets/audio/test_04/target_03/random_median.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_04/target_03/random_median.png" alt="Spectrogram of Random search median run for target 3" loading="lazy">
+        </div>
+        <div class="variant" data-variant="best">
+          <div class="clip-meta" title="main__random__test04__target03__rep4">Best of 5 seeds · rep 4 · MRSTFT 1.797</div>
+          <audio controls preload="none" src="assets/audio/test_04/target_03/random_best.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_04/target_03/random_best.png" alt="Spectrogram of Random search best run for target 3" loading="lazy">
+        </div>
+      </div>
+          </div>
+        </details>
+      </article>
+      <article class="target-card" id="test-4-target-04">
+        <div class="card-header">
+          <h3>Target 04</h3>
+          <span class="card-id">test 4 · target 4</span>
+        </div>
+        <div class="compare-grid">
+          
+      <div class="method-column target-column">
+        <div class="column-heading">
+          <span class="badge target">Target</span>
+        </div>
+        <div class="clip-meta">Reference target audio</div>
+        <audio controls preload="none" src="assets/audio/test_04/target_04/target.wav"></audio>
+        <img class="spectrogram" src="assets/audio/test_04/target_04/target.png" alt="Spectrogram of target 4" loading="lazy">
+      </div>
+          
+      <div class="method-column method-ga">
+        <div class="column-heading">
+          <span class="badge ga">GA</span>
+        </div>
+        
+        <div class="variant" data-variant="median">
+          <div class="clip-meta" title="main__ga__test04__target04__rep3">Median of 5 seeds · rep 3 · MRSTFT 0.914</div>
+          <audio controls preload="none" src="assets/audio/test_04/target_04/ga_median.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_04/target_04/ga_median.png" alt="Spectrogram of GA median run for target 4" loading="lazy">
+        </div>
+        <div class="variant" data-variant="best">
+          <div class="clip-meta" title="main__ga__test04__target04__rep2">Best of 5 seeds · rep 2 · MRSTFT 0.880</div>
+          <audio controls preload="none" src="assets/audio/test_04/target_04/ga_best.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_04/target_04/ga_best.png" alt="Spectrogram of GA best run for target 4" loading="lazy">
+        </div>
+      </div>
+          
+      <div class="method-column method-cma">
+        <div class="column-heading">
+          <span class="badge cma">CMA-ES</span>
+        </div>
+        
+        <div class="variant" data-variant="median">
+          <div class="clip-meta" title="main__cma__test04__target04__rep1">Median of 5 seeds · rep 1 · MRSTFT 1.051</div>
+          <audio controls preload="none" src="assets/audio/test_04/target_04/cma_median.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_04/target_04/cma_median.png" alt="Spectrogram of CMA-ES median run for target 4" loading="lazy">
+        </div>
+        <div class="variant" data-variant="best">
+          <div class="clip-meta" title="main__cma__test04__target04__rep3">Best of 5 seeds · rep 3 · MRSTFT 0.915</div>
+          <audio controls preload="none" src="assets/audio/test_04/target_04/cma_best.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_04/target_04/cma_best.png" alt="Spectrogram of CMA-ES best run for target 4" loading="lazy">
+        </div>
+      </div>
+        </div>
+        <details class="random-details">
+          <summary>Random search (RS) baseline</summary>
+          <div class="compare-grid random-grid">
+            
+      <div class="method-column method-random">
+        <div class="column-heading">
+          <span class="badge random">Random search</span>
+        </div>
+        
+        <div class="variant" data-variant="median">
+          <div class="clip-meta" title="main__random__test04__target04__rep4">Median of 5 seeds · rep 4 · MRSTFT 1.752</div>
+          <audio controls preload="none" src="assets/audio/test_04/target_04/random_median.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_04/target_04/random_median.png" alt="Spectrogram of Random search median run for target 4" loading="lazy">
+        </div>
+        <div class="variant" data-variant="best">
+          <div class="clip-meta" title="main__random__test04__target04__rep0">Best of 5 seeds · rep 0 · MRSTFT 1.666</div>
+          <audio controls preload="none" src="assets/audio/test_04/target_04/random_best.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_04/target_04/random_best.png" alt="Spectrogram of Random search best run for target 4" loading="lazy">
+        </div>
+      </div>
+          </div>
+        </details>
+      </article>
+      <article class="target-card" id="test-4-target-05">
+        <div class="card-header">
+          <h3>Target 05</h3>
+          <span class="card-id">test 4 · target 5</span>
+        </div>
+        <div class="compare-grid">
+          
+      <div class="method-column target-column">
+        <div class="column-heading">
+          <span class="badge target">Target</span>
+        </div>
+        <div class="clip-meta">Reference target audio</div>
+        <audio controls preload="none" src="assets/audio/test_04/target_05/target.wav"></audio>
+        <img class="spectrogram" src="assets/audio/test_04/target_05/target.png" alt="Spectrogram of target 5" loading="lazy">
+      </div>
+          
+      <div class="method-column method-ga">
+        <div class="column-heading">
+          <span class="badge ga">GA</span>
+        </div>
+        
+        <div class="variant" data-variant="median">
+          <div class="clip-meta" title="main__ga__test04__target05__rep2">Median of 5 seeds · rep 2 · MRSTFT 1.016</div>
+          <audio controls preload="none" src="assets/audio/test_04/target_05/ga_median.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_04/target_05/ga_median.png" alt="Spectrogram of GA median run for target 5" loading="lazy">
+        </div>
+        <div class="variant" data-variant="best">
+          <div class="clip-meta" title="main__ga__test04__target05__rep3">Best of 5 seeds · rep 3 · MRSTFT 0.874</div>
+          <audio controls preload="none" src="assets/audio/test_04/target_05/ga_best.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_04/target_05/ga_best.png" alt="Spectrogram of GA best run for target 5" loading="lazy">
+        </div>
+      </div>
+          
+      <div class="method-column method-cma">
+        <div class="column-heading">
+          <span class="badge cma">CMA-ES</span>
+        </div>
+        
+        <div class="variant" data-variant="median">
+          <div class="clip-meta" title="main__cma__test04__target05__rep2">Median of 5 seeds · rep 2 · MRSTFT 1.489</div>
+          <audio controls preload="none" src="assets/audio/test_04/target_05/cma_median.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_04/target_05/cma_median.png" alt="Spectrogram of CMA-ES median run for target 5" loading="lazy">
+        </div>
+        <div class="variant" data-variant="best">
+          <div class="clip-meta" title="main__cma__test04__target05__rep0">Best of 5 seeds · rep 0 · MRSTFT 1.295</div>
+          <audio controls preload="none" src="assets/audio/test_04/target_05/cma_best.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_04/target_05/cma_best.png" alt="Spectrogram of CMA-ES best run for target 5" loading="lazy">
+        </div>
+      </div>
+        </div>
+        <details class="random-details">
+          <summary>Random search (RS) baseline</summary>
+          <div class="compare-grid random-grid">
+            
+      <div class="method-column method-random">
+        <div class="column-heading">
+          <span class="badge random">Random search</span>
+        </div>
+        
+        <div class="variant" data-variant="median">
+          <div class="clip-meta" title="main__random__test04__target05__rep2">Median of 5 seeds · rep 2 · MRSTFT 2.174</div>
+          <audio controls preload="none" src="assets/audio/test_04/target_05/random_median.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_04/target_05/random_median.png" alt="Spectrogram of Random search median run for target 5" loading="lazy">
+        </div>
+        <div class="variant" data-variant="best">
+          <div class="clip-meta" title="main__random__test04__target05__rep3">Best of 5 seeds · rep 3 · MRSTFT 2.107</div>
+          <audio controls preload="none" src="assets/audio/test_04/target_05/random_best.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_04/target_05/random_best.png" alt="Spectrogram of Random search best run for target 5" loading="lazy">
+        </div>
+      </div>
+          </div>
+        </details>
+      </article>
+      <article class="target-card" id="test-4-target-06">
+        <div class="card-header">
+          <h3>Target 06</h3>
+          <span class="card-id">test 4 · target 6</span>
+        </div>
+        <div class="compare-grid">
+          
+      <div class="method-column target-column">
+        <div class="column-heading">
+          <span class="badge target">Target</span>
+        </div>
+        <div class="clip-meta">Reference target audio</div>
+        <audio controls preload="none" src="assets/audio/test_04/target_06/target.wav"></audio>
+        <img class="spectrogram" src="assets/audio/test_04/target_06/target.png" alt="Spectrogram of target 6" loading="lazy">
+      </div>
+          
+      <div class="method-column method-ga">
+        <div class="column-heading">
+          <span class="badge ga">GA</span>
+        </div>
+        
+        <div class="variant" data-variant="median">
+          <div class="clip-meta" title="main__ga__test04__target06__rep1">Median of 5 seeds · rep 1 · MRSTFT 1.405</div>
+          <audio controls preload="none" src="assets/audio/test_04/target_06/ga_median.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_04/target_06/ga_median.png" alt="Spectrogram of GA median run for target 6" loading="lazy">
+        </div>
+        <div class="variant" data-variant="best">
+          <div class="clip-meta" title="main__ga__test04__target06__rep4">Best of 5 seeds · rep 4 · MRSTFT 1.321</div>
+          <audio controls preload="none" src="assets/audio/test_04/target_06/ga_best.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_04/target_06/ga_best.png" alt="Spectrogram of GA best run for target 6" loading="lazy">
+        </div>
+      </div>
+          
+      <div class="method-column method-cma">
+        <div class="column-heading">
+          <span class="badge cma">CMA-ES</span>
+        </div>
+        
+        <div class="variant" data-variant="median">
+          <div class="clip-meta" title="main__cma__test04__target06__rep4">Median of 5 seeds · rep 4 · MRSTFT 1.657</div>
+          <audio controls preload="none" src="assets/audio/test_04/target_06/cma_median.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_04/target_06/cma_median.png" alt="Spectrogram of CMA-ES median run for target 6" loading="lazy">
+        </div>
+        <div class="variant" data-variant="best">
+          <div class="clip-meta" title="main__cma__test04__target06__rep0">Best of 5 seeds · rep 0 · MRSTFT 1.539</div>
+          <audio controls preload="none" src="assets/audio/test_04/target_06/cma_best.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_04/target_06/cma_best.png" alt="Spectrogram of CMA-ES best run for target 6" loading="lazy">
+        </div>
+      </div>
+        </div>
+        <details class="random-details">
+          <summary>Random search (RS) baseline</summary>
+          <div class="compare-grid random-grid">
+            
+      <div class="method-column method-random">
+        <div class="column-heading">
+          <span class="badge random">Random search</span>
+        </div>
+        
+        <div class="variant" data-variant="median">
+          <div class="clip-meta" title="main__random__test04__target06__rep0">Median of 5 seeds · rep 0 · MRSTFT 2.350</div>
+          <audio controls preload="none" src="assets/audio/test_04/target_06/random_median.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_04/target_06/random_median.png" alt="Spectrogram of Random search median run for target 6" loading="lazy">
+        </div>
+        <div class="variant" data-variant="best">
+          <div class="clip-meta" title="main__random__test04__target06__rep3">Best of 5 seeds · rep 3 · MRSTFT 2.177</div>
+          <audio controls preload="none" src="assets/audio/test_04/target_06/random_best.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_04/target_06/random_best.png" alt="Spectrogram of Random search best run for target 6" loading="lazy">
+        </div>
+      </div>
+          </div>
+        </details>
+      </article>
+      <article class="target-card" id="test-4-target-07">
+        <div class="card-header">
+          <h3>Target 07</h3>
+          <span class="card-id">test 4 · target 7</span>
+        </div>
+        <div class="compare-grid">
+          
+      <div class="method-column target-column">
+        <div class="column-heading">
+          <span class="badge target">Target</span>
+        </div>
+        <div class="clip-meta">Reference target audio</div>
+        <audio controls preload="none" src="assets/audio/test_04/target_07/target.wav"></audio>
+        <img class="spectrogram" src="assets/audio/test_04/target_07/target.png" alt="Spectrogram of target 7" loading="lazy">
+      </div>
+          
+      <div class="method-column method-ga">
+        <div class="column-heading">
+          <span class="badge ga">GA</span>
+        </div>
+        
+        <div class="variant" data-variant="median">
+          <div class="clip-meta" title="main__ga__test04__target07__rep1">Median of 5 seeds · rep 1 · MRSTFT 1.125</div>
+          <audio controls preload="none" src="assets/audio/test_04/target_07/ga_median.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_04/target_07/ga_median.png" alt="Spectrogram of GA median run for target 7" loading="lazy">
+        </div>
+        <div class="variant" data-variant="best">
+          <div class="clip-meta" title="main__ga__test04__target07__rep3">Best of 5 seeds · rep 3 · MRSTFT 0.933</div>
+          <audio controls preload="none" src="assets/audio/test_04/target_07/ga_best.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_04/target_07/ga_best.png" alt="Spectrogram of GA best run for target 7" loading="lazy">
+        </div>
+      </div>
+          
+      <div class="method-column method-cma">
+        <div class="column-heading">
+          <span class="badge cma">CMA-ES</span>
+        </div>
+        
+        <div class="variant" data-variant="median">
+          <div class="clip-meta" title="main__cma__test04__target07__rep2">Median of 5 seeds · rep 2 · MRSTFT 1.401</div>
+          <audio controls preload="none" src="assets/audio/test_04/target_07/cma_median.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_04/target_07/cma_median.png" alt="Spectrogram of CMA-ES median run for target 7" loading="lazy">
+        </div>
+        <div class="variant" data-variant="best">
+          <div class="clip-meta" title="main__cma__test04__target07__rep3">Best of 5 seeds · rep 3 · MRSTFT 0.924</div>
+          <audio controls preload="none" src="assets/audio/test_04/target_07/cma_best.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_04/target_07/cma_best.png" alt="Spectrogram of CMA-ES best run for target 7" loading="lazy">
+        </div>
+      </div>
+        </div>
+        <details class="random-details">
+          <summary>Random search (RS) baseline</summary>
+          <div class="compare-grid random-grid">
+            
+      <div class="method-column method-random">
+        <div class="column-heading">
+          <span class="badge random">Random search</span>
+        </div>
+        
+        <div class="variant" data-variant="median">
+          <div class="clip-meta" title="main__random__test04__target07__rep1">Median of 5 seeds · rep 1 · MRSTFT 2.048</div>
+          <audio controls preload="none" src="assets/audio/test_04/target_07/random_median.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_04/target_07/random_median.png" alt="Spectrogram of Random search median run for target 7" loading="lazy">
+        </div>
+        <div class="variant" data-variant="best">
+          <div class="clip-meta" title="main__random__test04__target07__rep0">Best of 5 seeds · rep 0 · MRSTFT 1.951</div>
+          <audio controls preload="none" src="assets/audio/test_04/target_07/random_best.wav"></audio>
+          <img class="spectrogram" src="assets/audio/test_04/target_07/random_best.png" alt="Spectrogram of Random search best run for target 7" loading="lazy">
+        </div>
+      </div>
+          </div>
+        </details>
+      </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>Built from the completed 240-run main campaign and frozen protocol digest <code>80168b6022876851…</code>. Target suite digest <code>ee6aaecf6b585488…</code>.</p>
+    <p>Selection rule: Median of 5 seeds: the third-ranked run by final MRSTFT distance among the five seeds. Best of 5 seeds: the lowest-distance run among the five seeds. Ties are broken by lower seed index.</p>
+    <p><a href="paper.pdf">Report PDF</a> · <a href="https://github.com/belentanaka/mumt621-dexed-soundmatch">GitHub repository</a></p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
